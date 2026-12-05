@@ -1,0 +1,91 @@
+{
+ "duration": 45.538,
+ "voice": "am_michael",
+ "speed": 1.08,
+ "lines": [
+  {
+   "i": 0,
+   "text": "If you drink a cup of coffee,",
+   "start": 0.3,
+   "end": 1.6
+  },
+  {
+   "i": 1,
+   "text": "the caffeine starts slipping from your gut into your blood within minutes.",
+   "start": 2.06,
+   "end": 5.476
+  },
+  {
+   "i": 2,
+   "text": "It races up to your brain,",
+   "start": 5.716,
+   "end": 7.206
+  },
+  {
+   "i": 3,
+   "text": "where a chemical called adenosine has been building up all day, making you sleepy.",
+   "start": 7.716,
+   "end": 12.65
+  },
+  {
+   "i": 4,
+   "text": "But caffeine looks so similar that it steals adenosine's parking spots,",
+   "start": 12.89,
+   "end": 17.21
+  },
+  {
+   "i": 5,
+   "text": "so your brain never gets the message that it's tired.",
+   "start": 17.64,
+   "end": 20.555
+  },
+  {
+   "i": 6,
+   "text": "Your body releases adrenaline,",
+   "start": 20.795,
+   "end": 22.505
+  },
+  {
+   "i": 7,
+   "text": "your heart beats a little faster,",
+   "start": 23.015,
+   "end": 24.605
+  },
+  {
+   "i": 8,
+   "text": "and the blood vessels in your head tighten.",
+   "start": 24.935,
+   "end": 26.827
+  },
+  {
+   "i": 9,
+   "text": "It even wakes up your gut, which is why coffee can send you to the bathroom.",
+   "start": 27.067,
+   "end": 31.302
+  },
+  {
+   "i": 10,
+   "text": "And with a half life of about five hours,",
+   "start": 31.542,
+   "end": 33.752
+  },
+  {
+   "i": 11,
+   "text": "an afternoon coffee is still half in your blood at bedtime.",
+   "start": 34.132,
+   "end": 37.348
+  },
+  {
+   "i": 12,
+   "text": "Then when it wears off, all that adenosine hits your brain at once,",
+   "start": 37.588,
+   "end": 41.688
+  },
+  {
+   "i": 13,
+   "text": "and that's the crash that makes you want another cup.",
+   "start": 42.018,
+   "end": 44.498
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Why Ice Cream Gives You Brain Freeze",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "Cleveland Clinic, 'Brain Freeze (Ice Cream Headache)': medical name sphenopalatine ganglioneuralgia; cold food or drink touching the roof of the mouth (palate) triggers it; harmless; lasts seconds to a couple of minutes; pressing the tongue to the roof of the mouth or sipping something warm helps it pass",
+    "Harvard Health Publishing, 'Brain freeze: why it happens' (reports Serrador et al. 2012): during brain freeze blood flow through the anterior cerebral artery rises sharply as the artery dilates, and the pain eases when it constricts again; researchers suggest the dilation brings warm blood to protect the brain and the sudden inflow raises pressure inside the skull",
+    "Serrador JM et al., FASEB Journal 26 (2012) abstract 685.2, 'Cerebral vascular resistance changes during brain freeze'"
+  ],
+  "lines": [
+    { "text": "If you eat ice cream too fast,", "caps": "If you eat | ice cream | too fast," },
+    { "text": "you might get a sudden, stabbing pain right behind your forehead.", "caps": "a sudden, | stabbing pain | behind your | forehead.", "gap": 0.3 },
+    { "text": "It's called brain freeze, but your brain isn't actually freezing.", "caps": "It's called | brain freeze, | but your brain | isn't freezing.", "gap": 0.3 },
+    { "text": "When something ice cold touches the roof of your mouth,", "caps": "When something | ice cold | touches the | roof of your mouth," },
+    { "text": "it chills the blood vessels running just above it.", "caps": "it chills | the blood vessels | just above it." },
+    { "text": "Scientists think your body panics,", "caps": "Scientists think | your body | panics," },
+    { "text": "and the arteries feeding your brain suddenly widen,", "caps": "and the arteries | feeding your brain | suddenly widen," },
+    { "text": "rushing in warm blood to protect it.", "caps": "rushing in | warm blood | to protect it." },
+    { "text": "But that sudden rush raises the pressure inside your head,", "caps": "But that | sudden rush | raises the pressure | inside your head," },
+    { "text": "and the nerves there read it as a stabbing headache.", "caps": "and the nerves | read it as | a stabbing headache.", "gap": 0.3 },
+    { "text": "The good news is that it's harmless, and it fades within a minute or two.", "caps": "The good news? | It's harmless, | and it fades | within a minute | or two.", "gap": 0.3 },
+    { "text": "And to make it stop even faster,", "caps": "And to make it | stop even faster," },
+    { "text": "press your tongue against the roof of your mouth, and warm it back up.", "caps": "press your tongue | against the roof | of your mouth, | and warm it back up.", "gap": 0.2 }
+  ]
+}
+

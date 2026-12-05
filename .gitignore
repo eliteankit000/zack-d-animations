@@ -1,0 +1,52 @@
+# Dependencies & virtual environments
+node_modules/
+**/node_modules/
+.venv/
+.venv-audio/
+**/.venv-audio/
+__pycache__/
+*.pyc
+*.pyo
+
+# Build artifacts & compiled bundles
+3d-engine/dist/
+3d-engine/harness/harness.js
+3d-engine/harness/harness.js.map
+*.tsbuildinfo
+
+# Windows NTFS asset directory junctions (recreated cleanly by setup.ps1)
+engine/assets
+engine/assets/
+demo/*/assets
+demo/*/assets/
+projects/*/assets
+projects/*/assets/
+
+# Temporary review renders, large generated video/audio binaries
+**/review/
+**/*.mp4
+**/*.wav
+**/*.mov
+**/*.avi
+3d-engine/renders/acceptance/**/*.png
+3d-engine/renders/acceptance/*.png
+3d-engine/renders/acceptance/learning_test9.json
+renders/*.mp4
+
+# Keep QA summary reports & curated demo cover/copy assets
+!3d-engine/renders/acceptance/VIDEO_QA_REPORT.md
+!3d-engine/renders/acceptance/acceptance-summary.json
+!demo/*/renders/cover.jpg
+
+# Environment, credentials & OS junk
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*credentials*
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*

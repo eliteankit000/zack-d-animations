@@ -1,0 +1,28 @@
+{
+  "title": "What Happens When You Drink A Beer",
+  "voice": "am_michael",
+  "speed": 1.1,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "NIAAA, 'Alcohol's Effects on the Body' / 'Alcohol Metabolism: An Update' (Alcohol Alert 72, 2007): alcohol is absorbed into the blood from the stomach and small intestine and reaches the brain quickly; the liver breaks down most of it, first into acetaldehyde (a toxic compound) and then into acetate; the liver can only process a limited amount per hour",
+    "Cleveland Clinic, 'Alcohol: What It Does to Your Body' and 'Blood Alcohol Content': alcohol reaches the brain within minutes; the liver metabolises roughly one standard drink per hour",
+    "Valenzuela CF, 'Alcohol and Neurotransmitter Interactions', Alcohol Health & Research World 21(2) 1997: alcohol enhances inhibitory GABA-A signalling and inhibits excitatory glutamate (NMDA) signalling, slowing brain activity",
+    "NIAAA, 'Hangovers' fact sheet: alcohol suppresses vasopressin (antidiuretic hormone), so the kidneys release more water, which can lead to dehydration; acetaldehyde is one of the factors thought to contribute to hangover symptoms",
+    "Swift R, Davidson D, 'Alcohol Hangover: Mechanisms and Mediators', Alcohol Health & Research World 22(1) 1998"
+  ],
+  "lines": [
+    { "text": "If you drink a beer,", "caps": "If you drink | a beer," },
+    { "text": "the alcohol soaks into your blood, and reaches your brain within minutes.", "caps": "the alcohol | soaks into your blood, | and reaches | your brain | within minutes." },
+    { "text": "There, it boosts the signals that slow your brain down,", "caps": "There, it boosts | the signals | that slow | your brain down," },
+    { "text": "and blocks the ones that speed it up.", "caps": "and blocks | the ones | that speed it up." },
+    { "text": "So you think, talk, and move slower.", "caps": "So you think, | talk, and | move slower.", "gap": 0.3 },
+    { "text": "Then it switches off the hormone that tells your kidneys to save water,", "caps": "Then it switches | off the hormone | that tells | your kidneys | to save water," },
+    { "text": "so you pee more, and start to dry out.", "caps": "so you pee more, | and start | to dry out.", "gap": 0.3 },
+    { "text": "But your liver can only break down about one drink an hour,", "caps": "But your liver | can only break down | about 1 drink | an hour," },
+    { "text": "and first, it turns it into a toxic chemical called acetaldehyde,", "caps": "and first, | it turns it into | a toxic chemical | called acetaldehyde," },
+    { "text": "which is part of why you can feel awful the next morning.", "caps": "which is part of why | you can feel awful | the next morning." }
+  ]
+}

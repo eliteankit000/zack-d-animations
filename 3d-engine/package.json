@@ -1,0 +1,40 @@
+{
+  "name": "@zackd/universal-3d-engine",
+  "version": "3.0.0",
+  "description": "Universal Hyperrealistic 3D Cinematic World, Character & Object Production Engine",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./browser": "./dist/browser.js",
+    "./remotion": "./dist/remotion.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "qa": "node scripts/run-qa.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/cli": "^4.0.548",
+    "@remotion/three": "^4.0.548",
+    "gsap": "^3.15.1",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.8.3",
+    "vitest": "^4.0.0"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "What A Hot Chili Pepper Does To Your Body",
+  "voice": "am_michael",
+  "speed": 1.1,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "Caterina MJ et al., 'The capsaicin receptor: a heat-activated ion channel in the pain pathway', Nature 389 (1997): capsaicin, the hot compound in chili peppers, activates the TRPV1 receptor on pain/heat-sensing nerve endings; the same receptor is normally switched on by painful heat (above ~43 C), so capsaicin is felt as burning heat without any real temperature change",
+    "The Nobel Prize in Physiology or Medicine 2021, press release (David Julius): capsaicin was used to find TRPV1, a sensor that responds to painful heat; the nerve signal is read by the brain as heat",
+    "NCBI StatPearls, 'Capsaicin' / trigeminal and gustatory responses; Lee TS, 'Physiological gustatory sweating in a warm climate', Journal of Physiology 124 (1954): hot spicy food causes facial sweating, flushing, tearing and a runny nose",
+    "PubChem, Capsaicin (CID 1548026): practically insoluble in water, soluble in fats and alcohol",
+    "Nolden AA, Lenart G, Hayes JE, 'Putting out the fire - Efficacy of common beverages in reducing oral burn from capsaicin', Physiology & Behavior 208 (2019): milk reduced the burn the most; water was among the least effective; whole and skim milk worked about equally, pointing at milk proteins (casein) rather than fat",
+    "Nasrawi CW, Pangborn RM, 'Temporal effectiveness of mouth-rinsing on capsaicin mouth-burn', Physiology & Behavior 47 (1990): milk rinses lowered capsaicin burn more than water"
+  ],
+  "lines": [
+    { "text": "If you bite into a hot chili pepper,", "caps": "If you bite | into a hot | chili pepper," },
+    { "text": "a chemical called capsaicin grabs the heat sensors on your tongue.", "caps": "a chemical called | capsaicin | grabs the | heat sensors | on your tongue." },
+    { "text": "These sensors normally only fire for real heat,", "caps": "These sensors | normally only fire | for real heat," },
+    { "text": "so they send a fire alarm straight to your brain.", "caps": "so they send | a fire alarm | straight to | your brain.", "gap": 0.3 },
+    { "text": "Your brain thinks your mouth is on fire,", "caps": "Your brain thinks | your mouth | is on fire," },
+    { "text": "so you start sweating to cool down, your face turns red, and your eyes water.", "caps": "so you start sweating | to cool down, | your face turns red, | and your eyes water.", "gap": 0.3 },
+    { "text": "But water barely helps, because capsaicin doesn't dissolve in water.", "caps": "But water | barely helps, | because capsaicin | doesn't dissolve | in water." },
+    { "text": "Milk works much better, because its proteins help wash the capsaicin away.", "caps": "Milk works much better, | because its proteins | help wash | the capsaicin away.", "gap": 0.3 },
+    { "text": "And the funny part? Your mouth never got any hotter at all.", "caps": "And the funny part? | Your mouth never got | any hotter at all." }
+  ]
+}

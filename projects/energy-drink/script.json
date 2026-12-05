@@ -1,0 +1,30 @@
+{
+  "title": "What Happens When You Drink An Energy Drink",
+  "voice": "am_michael",
+  "speed": 1.1,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "USDA FoodData Central, energy drink (typical 250 ml / 8.4 fl oz can): about 27 g of sugars and about 80 mg of caffeine; 1 teaspoon of sugar is about 4 g, so 27 g is about 7 teaspoons",
+    "NCCIH (NIH), 'Energy Drinks' fact sheet: energy drinks usually contain large amounts of caffeine and added sugars; they can raise blood pressure and heart rate",
+    "NIDDK (NIH), 'Your Digestive System' and 'Insulin, Blood Sugar, and Type 2 Diabetes' (Harvard Health): sugar from drinks is absorbed quickly into the blood; the pancreas releases insulin, which helps cells take the glucose in",
+    "Fredholm BB et al., 'Actions of caffeine in the brain', Pharmacological Reviews 51(1) 1999: caffeine works mainly by blocking adenosine receptors; adenosine promotes sleepiness",
+    "Robertson D et al., 'Effects of caffeine on plasma renin activity, catecholamines and blood pressure', NEJM 298 (1978): caffeine raises plasma adrenaline (epinephrine) and blood pressure",
+    "Shah SA et al., 'Impact of High Volume Energy Drink Consumption on Electrocardiographic and Blood Pressure Parameters', Journal of the American Heart Association 8(11) 2019: energy drinks raised blood pressure",
+    "Institute of Medicine (US), 'Caffeine for the Sustainment of Mental Task Performance' (2001) and FDA 'Spilling the Beans' (2018): caffeine peaks in the blood about 30-60 minutes after drinking; its half-life in adults is about 5 hours (range roughly 3-7 hours); adenosine builds up while it is blocked, so tiredness can return when caffeine wears off"
+  ],
+  "lines": [
+    { "text": "If you drink an energy drink,", "caps": "If you drink | an energy drink," },
+    { "text": "about seven teaspoons of sugar rush into your blood,", "caps": "about 7 teaspoons | of sugar | rush into | your blood," },
+    { "text": "so your pancreas pumps out insulin to soak it up.", "caps": "so your pancreas | pumps out insulin | to soak it up.", "gap": 0.3 },
+    { "text": "Then the caffeine reaches your brain,", "caps": "Then the caffeine | reaches your brain," },
+    { "text": "and blocks the signal that makes you feel tired.", "caps": "and blocks | the signal | that makes you | feel tired.", "gap": 0.3 },
+    { "text": "It also tells your body to release adrenaline,", "caps": "It also tells | your body | to release adrenaline," },
+    { "text": "so your heart can beat faster, and your blood pressure rises.", "caps": "so your heart | can beat faster, | and your | blood pressure rises.", "gap": 0.3 },
+    { "text": "But when the sugar drops, and the caffeine wears off,", "caps": "But when the sugar | drops, | and the caffeine | wears off," },
+    { "text": "all the tiredness it was hiding can hit you at once.", "caps": "all the tiredness | it was hiding | can hit you | at once.", "gap": 0.3 },
+    { "text": "And five hours later, half that caffeine is still in your body.", "caps": "And 5 hours later, | half that caffeine | is still in your body." }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "rows": [
+    {
+      "test": "Test 1: Character Consistency & Animation",
+      "passed": true,
+      "detail": "1920x1080, chars=1, luma=129/128/126/117/114"
+    },
+    {
+      "test": "Test 2: Mechanical Precision Engine",
+      "passed": true,
+      "detail": "1920x1080, objects=3, luma=69/79/53/49"
+    },
+    {
+      "test": "Test 3: Outdoor Nature & Wildlife",
+      "passed": true,
+      "detail": "zones=1, luma=93/107/93/69"
+    },
+    {
+      "test": "Test 4: Scientific Molecular & Physics",
+      "passed": true,
+      "detail": "mol=true, phys=true"
+    },
+    {
+      "test": "Test 5 & 6: Continuous Room->Garden Journey & Mug Handoff",
+      "passed": true,
+      "detail": "zones=2, chars=2, continuity=true"
+    },
+    {
+      "test": "Test 7: Order-Independent Determinism",
+      "passed": true,
+      "detail": "sha256=ac0f57090327442a... match=true"
+    },
+    {
+      "test": "Test 8: 4K ULTRA Production (3840x2160)",
+      "passed": true,
+      "detail": "ffprobe=3840x2160@30/1, elapsed=89.4s, clamp=none"
+    },
+    {
+      "test": "Test 9: QA Defect Detection & Auto-Repair",
+      "passed": true,
+      "detail": "detectedBad=2 (black-frame), repairedPass=true"
+    },
+    {
+      "test": "Test 10: Cross-Category Generalization (3 styles)",
+      "passed": true,
+      "detail": "medical=true, historical=true, voxel=true"
+    }
+  ],
+  "browserErrors": []
+}

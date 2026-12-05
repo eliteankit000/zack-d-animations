@@ -1,0 +1,28 @@
+{
+  "title": "What Happens If You Don't Drink Water All Day",
+  "voice": "am_michael",
+  "speed": 1.1,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "Cleveland Clinic, 'Dehydration': losing more fluid than you take in makes blood more concentrated; symptoms include thirst, dark yellow urine, peeing less, headache, fatigue and a faster heart rate",
+    "Cleveland Clinic, 'Dehydration Headache': when you're dehydrated your brain and other tissues shrink (contract) and the brain pulls away from the skull, putting pressure on nearby nerves; drinking fluids returns the brain to its usual size",
+    "NCBI StatPearls, 'Physiology, Osmoregulation' / 'Antidiuretic Hormone': osmoreceptors in the hypothalamus detect a 1-2 % rise in plasma osmolality (saltier blood), trigger thirst and the release of ADH (vasopressin) from the pituitary, which makes the kidneys reabsorb water and produce smaller amounts of concentrated, darker urine",
+    "Watso JC, Farquhar WB, 'Hydration Status and Cardiovascular Function', Nutrients 11(8) 2019: dehydration lowers plasma (blood) volume and raises heart rate; blood becomes more concentrated (higher haematocrit and viscosity)",
+    "Peronnet F et al., 'Pharmacokinetic analysis of absorption, distribution and disappearance of ingested water labeled with D2O in humans', Eur J Appl Physiol 112(6) 2012: ingested water appeared in plasma and blood cells within 5 minutes (absorption half-life ~12 min)"
+  ],
+  "lines": [
+    { "text": "If you go all day without drinking water,", "caps": "If you go | all day | without drinking water," },
+    { "text": "your blood gets a little thicker, and saltier.", "caps": "your blood gets | a little thicker, | and saltier.", "gap": 0.3 },
+    { "text": "A tiny sensor in your brain notices,", "caps": "A tiny sensor | in your brain | notices," },
+    { "text": "and tells your kidneys to hold on to every drop,", "caps": "and tells your kidneys | to hold on | to every drop," },
+    { "text": "so your pee turns dark yellow.", "caps": "so your pee | turns dark yellow.", "gap": 0.3 },
+    { "text": "Then your heart beats faster, because there's less blood to go around.", "caps": "Then your heart | beats faster, | because there's | less blood | to go around.", "gap": 0.3 },
+    { "text": "Your brain can even shrink a tiny bit, and pull away from your skull,", "caps": "Your brain | can even shrink | a tiny bit, | and pull away | from your skull," },
+    { "text": "which is what gives you that dehydration headache.", "caps": "which is what | gives you that | dehydration headache.", "gap": 0.3 },
+    { "text": "But a glass of water starts reaching your blood in about five minutes,", "caps": "But a glass | of water | starts reaching | your blood | in about 5 minutes," },
+    { "text": "and your body goes back to normal, until you forget again.", "caps": "and your body | goes back to normal, | until you | forget again." }
+  ]
+}

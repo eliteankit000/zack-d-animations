@@ -1,0 +1,30 @@
+{
+  "title": "What Happens To Your Body When You Pull An All-Nighter",
+  "voice": "am_michael",
+  "speed": 1.12,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "Porkka-Heiskanen T et al., Science 276 (1997) 'Adenosine: a mediator of the sleep-inducing effects of prolonged wakefulness': adenosine rises in the brain during waking and falls during sleep (sleep pressure)",
+    "Harvard Medical School, Division of Sleep Medicine, 'Sleep and the circadian system' / Cleveland Clinic 'Circadian Rhythm': alertness and core body temperature reach their lowest point in the early morning (about 4-6 a.m.); the circadian alerting signal and the morning cortisol rise make people feel more awake after sunrise even without sleep",
+    "Nir Y et al., Nature Medicine 23 (2017) 'Selective neuronal lapses precede human cognitive lapses following sleep deprivation': after sleep loss, groups of neurons briefly go 'offline' (local sleep) while the person is awake; microsleeps last a fraction of a second to several seconds",
+    "Dawson D, Reid K, Nature 388 (1997) 'Fatigue, alcohol and performance impairment': after 17 h awake performance matched a 0.05% blood alcohol level, and after 24 h it matched about 0.10% (above the legal driving limit); Williamson AM, Feyer AM, Occup Environ Med 57 (2000) similar",
+    "Xie L et al., Science 342 (2013) 'Sleep drives metabolite clearance from the adult brain': during sleep, cerebrospinal fluid flow through the brain (glymphatic system) increases and clears waste such as beta-amyloid",
+    "Shokri-Kojori E et al., PNAS 115 (2018) 'Beta-amyloid accumulation in the human brain after one night of sleep deprivation': PET scans showed about a 5% increase in beta-amyloid in the hippocampus and thalamus after one sleepless night"
+  ],
+  "lines": [
+    { "text": "If you stay up all night,", "caps": "If you stay up | all night," },
+    { "text": "a chemical called adenosine keeps piling up in your brain,", "caps": "a chemical called | adenosine | keeps piling up | in your brain," },
+    { "text": "begging you to sleep.", "caps": "begging you to sleep.", "gap": 0.3 },
+    { "text": "Around four in the morning, your body clock hits its lowest point,", "caps": "Around four | in the morning, | your body clock | hits its lowest point," },
+    { "text": "and parts of your brain nod off for split seconds, even while you're awake.", "caps": "and parts of | your brain | nod off | for split seconds, | even while | you're awake.", "gap": 0.3 },
+    { "text": "After twenty-four hours awake, you react like someone who's drunk.", "caps": "After 24 hours | awake, | you react | like someone | who's drunk.", "gap": 0.3 },
+    { "text": "But at sunrise, a rush of cortisol makes you feel awake again.", "caps": "But at sunrise, | a rush of cortisol | makes you feel | awake again." },
+    { "text": "It's a trick. The adenosine never left.", "caps": "It's a trick. | The adenosine | never left.", "gap": 0.3 },
+    { "text": "Sleep is when fluid washes waste out of your brain,", "caps": "Sleep is when | fluid washes waste | out of your brain," },
+    { "text": "so after one sleepless night, scans find more of it left behind.", "caps": "so after one | sleepless night, | scans find more | of it left behind.", "gap": 0.3 },
+    { "text": "And only sleep clears it.", "caps": "And only sleep | clears it." }
+  ]
+}

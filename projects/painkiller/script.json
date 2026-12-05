@@ -1,0 +1,28 @@
+{
+  "title": "What A Painkiller Actually Does Inside You",
+  "voice": "am_michael",
+  "speed": 1.1,
+  "lead": 0.3,
+  "outro": 0.8,
+  "gap": 0.24,
+  "music": "bed",
+  "sources": [
+    "NHS, 'Ibuprofen for adults (Nurofen)': tablets usually start to work in 20 to 30 minutes; take ibuprofen tablets with food or a drink of milk so you do not get an upset stomach; common side effects include indigestion and stomach pain",
+    "NCBI StatPearls, 'Ibuprofen' (Ngo VTH, Bajaj T): NSAID; non-selective inhibitor of cyclooxygenase (COX-1 and COX-2), which converts arachidonic acid into prostaglandins; rapidly absorbed from the gut, distributed in the blood (highly protein bound), peak plasma level in about 1-2 hours; inhibiting COX-1 reduces prostaglandins that protect the stomach lining, causing GI side effects",
+    "Vane JR, 'Inhibition of prostaglandin synthesis as a mechanism of action for aspirin-like drugs', Nature New Biology 231 (1971); Nobel Prize in Physiology or Medicine 1982 (Bergstrom, Samuelsson, Vane): aspirin-like drugs work by blocking prostaglandin production",
+    "Ricciotti E, FitzGerald GA, 'Prostaglandins and Inflammation', Arteriosclerosis, Thrombosis, and Vascular Biology 31(5) 2011: prostaglandins are made at sites of injury/inflammation and sensitise pain nerve endings (lower their firing threshold); they also maintain the protective mucus/bicarbonate barrier of the stomach",
+    "Oral drugs act systemically: after absorption ibuprofen is carried by the blood throughout the body and acts wherever prostaglandins are being made (StatPearls, pharmacokinetics)"
+  ],
+  "lines": [
+    { "text": "If you take ibuprofen for a headache,", "caps": "If you take | ibuprofen | for a headache," },
+    { "text": "it doesn't fly straight to your head.", "caps": "it doesn't fly | straight to your head.", "gap": 0.3 },
+    { "text": "It dissolves in your stomach, and your blood carries it all over your body.", "caps": "It dissolves | in your stomach, | and your blood | carries it all over | your body.", "gap": 0.3 },
+    { "text": "Where you're hurting, your cells make chemicals called prostaglandins,", "caps": "Where you're hurting, | your cells make | chemicals called | prostaglandins," },
+    { "text": "which turn up the volume on your pain nerves.", "caps": "which turn up | the volume | on your pain nerves.", "gap": 0.3 },
+    { "text": "Ibuprofen blocks the enzyme that makes them,", "caps": "Ibuprofen blocks | the enzyme | that makes them," },
+    { "text": "so in twenty to thirty minutes, the pain fades.", "caps": "so in 20 to 30 minutes, | the pain fades.", "gap": 0.3 },
+    { "text": "But prostaglandins also protect your stomach lining,", "caps": "But prostaglandins | also protect | your stomach lining," },
+    { "text": "so it's best to take it with food or milk.", "caps": "so it's best | to take it | with food or milk.", "gap": 0.3 },
+    { "text": "And the pill never even knew where your pain was.", "caps": "And the pill | never even knew | where your pain was." }
+  ]
+}

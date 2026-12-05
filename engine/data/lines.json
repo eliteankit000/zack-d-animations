@@ -1,0 +1,85 @@
+{
+ "duration": 41.489,
+ "voice": "am_michael",
+ "speed": 1.08,
+ "lines": [
+  {
+   "i": 0,
+   "text": "If you eat ice cream too fast,",
+   "start": 0.3,
+   "end": 2.0
+  },
+  {
+   "i": 1,
+   "text": "you might get a sudden, stabbing pain right behind your forehead.",
+   "start": 2.4,
+   "end": 6.031
+  },
+  {
+   "i": 2,
+   "text": "It's called brain freeze, but your brain isn't actually freezing.",
+   "start": 6.331,
+   "end": 10.167
+  },
+  {
+   "i": 3,
+   "text": "When something ice cold touches the roof of your mouth,",
+   "start": 10.467,
+   "end": 13.197
+  },
+  {
+   "i": 4,
+   "text": "it chills the blood vessels running just above it.",
+   "start": 13.797,
+   "end": 16.473
+  },
+  {
+   "i": 5,
+   "text": "Scientists think your body panics,",
+   "start": 16.713,
+   "end": 18.523
+  },
+  {
+   "i": 6,
+   "text": "and the arteries feeding your brain suddenly widen,",
+   "start": 18.913,
+   "end": 21.593
+  },
+  {
+   "i": 7,
+   "text": "rushing in warm blood to protect it.",
+   "start": 22.143,
+   "end": 24.036
+  },
+  {
+   "i": 8,
+   "text": "But that sudden rush raises the pressure inside your head,",
+   "start": 24.276,
+   "end": 27.366
+  },
+  {
+   "i": 9,
+   "text": "and the nerves there read it as a stabbing headache.",
+   "start": 27.876,
+   "end": 30.411
+  },
+  {
+   "i": 10,
+   "text": "The good news is that it's harmless, and it fades within a minute or two.",
+   "start": 30.711,
+   "end": 34.547
+  },
+  {
+   "i": 11,
+   "text": "And to make it stop even faster,",
+   "start": 34.847,
+   "end": 36.597
+  },
+  {
+   "i": 12,
+   "text": "press your tongue against the roof of your mouth, and warm it back up.",
+   "start": 37.067,
+   "end": 40.489
+  }
+ ]
+}

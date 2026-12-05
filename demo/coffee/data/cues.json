@@ -1,0 +1,260 @@
+{
+ "duration": 45.538,
+ "cues": [
+  {
+   "t": 0.05,
+   "type": "sip",
+   "gain": 0.5
+  },
+  {
+   "t": 1.27,
+   "type": "whoosh_soft",
+   "gain": 0.3
+  },
+  {
+   "t": 2.08,
+   "type": "whoosh_soft",
+   "gain": 0.35
+  },
+  {
+   "t": 3,
+   "type": "swallow",
+   "gain": 0.5
+  },
+  {
+   "t": 4.36,
+   "type": "shimmer",
+   "dur": 1,
+   "gain": 0.35
+  },
+  {
+   "t": 4.94,
+   "type": "molecule",
+   "gain": 0.35
+  },
+  {
+   "t": 5.19,
+   "type": "molecule",
+   "gain": 0.35
+  },
+  {
+   "t": 5.44,
+   "type": "molecule",
+   "gain": 0.35
+  },
+  {
+   "t": 5.86,
+   "type": "whoosh",
+   "gain": 0.5
+  },
+  {
+   "t": 6.63,
+   "type": "shimmer",
+   "dur": 0.9,
+   "gain": 0.4
+  },
+  {
+   "t": 7.686,
+   "type": "whoosh_soft",
+   "gain": 0.35
+  },
+  {
+   "t": 8.8,
+   "type": "molecule",
+   "gain": 0.3
+  },
+  {
+   "t": 9.21,
+   "type": "molecule",
+   "gain": 0.3
+  },
+  {
+   "t": 9.62,
+   "type": "molecule",
+   "gain": 0.3
+  },
+  {
+   "t": 10.03,
+   "type": "molecule",
+   "gain": 0.3
+  },
+  {
+   "t": 10.44,
+   "type": "molecule",
+   "gain": 0.3
+  },
+  {
+   "t": 10.85,
+   "type": "molecule",
+   "gain": 0.3
+  },
+  {
+   "t": 12.81,
+   "type": "whoosh",
+   "gain": 0.45
+  },
+  {
+   "t": 14.84,
+   "type": "molecule",
+   "gain": 0.5
+  },
+  {
+   "t": 15.14,
+   "type": "molecule",
+   "gain": 0.4
+  },
+  {
+   "t": 15.34,
+   "type": "boing",
+   "gain": 0.25
+  },
+  {
+   "t": 16.32,
+   "type": "molecule",
+   "gain": 0.4
+  },
+  {
+   "t": 17.56,
+   "type": "whoosh_soft",
+   "gain": 0.35
+  },
+  {
+   "t": 18.36,
+   "type": "sparkle",
+   "dur": 0.8,
+   "gain": 0.3
+  },
+  {
+   "t": 20.02,
+   "type": "sparkle",
+   "dur": 0.7,
+   "gain": 0.35
+  },
+  {
+   "t": 20.715,
+   "type": "whoosh",
+   "gain": 0.45
+  },
+  {
+   "t": 21.32,
+   "type": "shimmer",
+   "dur": 1.2,
+   "gain": 0.45
+  },
+  {
+   "t": 22.985,
+   "type": "heartbeat_fast",
+   "dur": 1.0049999999999968,
+   "bpm": 80,
+   "gain": 0.5
+  },
+  {
+   "t": 23.99,
+   "type": "heartbeat_fast",
+   "dur": 0.9150000000000013,
+   "bpm": 118,
+   "gain": 0.55
+  },
+  {
+   "t": 24.855,
+   "type": "whoosh_soft",
+   "gain": 0.35
+  },
+  {
+   "t": 26.36,
+   "type": "thud",
+   "gain": 0.3
+  },
+  {
+   "t": 26.987,
+   "type": "whoosh",
+   "gain": 0.4
+  },
+  {
+   "t": 27.58,
+   "type": "rumble",
+   "dur": 1.6,
+   "gain": 0.5
+  },
+  {
+   "t": 30.78,
+   "type": "boing",
+   "gain": 0.3
+  },
+  {
+   "t": 31.88,
+   "type": "shimmer",
+   "dur": 0.7,
+   "gain": 0.3
+  },
+  {
+   "t": 32.84,
+   "type": "tick",
+   "dur": 1.2,
+   "gain": 0.35
+  },
+  {
+   "t": 34.28,
+   "type": "whoosh_soft",
+   "dur": 0.8,
+   "gain": 0.3
+  },
+  {
+   "t": 36.84,
+   "type": "tick",
+   "dur": 0.9,
+   "gain": 0.35
+  },
+  {
+   "t": 37.508,
+   "type": "whoosh",
+   "gain": 0.45
+  },
+  {
+   "t": 40.36,
+   "type": "molecule",
+   "gain": 0.45
+  },
+  {
+   "t": 40.44,
+   "type": "molecule",
+   "gain": 0.45
+  },
+  {
+   "t": 40.52,
+   "type": "molecule",
+   "gain": 0.45
+  },
+  {
+   "t": 40.6,
+   "type": "molecule",
+   "gain": 0.45
+  },
+  {
+   "t": 40.68,
+   "type": "molecule",
+   "gain": 0.45
+  },
+  {
+   "t": 41.28,
+   "type": "thud",
+   "gain": 0.4
+  },
+  {
+   "t": 42.56,
+   "type": "thud",
+   "gain": 0.35
+  },
+  {
+   "t": 43.78,
+   "type": "pour",
+   "dur": 0.9,
+   "gain": 0.35
+  },
+  {
+   "t": 45.038,
+   "type": "sip",
+   "gain": 0.45
+  }
+ ]
+}

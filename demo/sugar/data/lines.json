@@ -1,0 +1,61 @@
+{
+ "duration": 31.201,
+ "voice": "am_michael",
+ "speed": 1.1,
+ "lines": [
+  {
+   "i": 0,
+   "text": "If you eat a whole bag of candy,",
+   "start": 0.3,
+   "end": 2.0
+  },
+  {
+   "i": 1,
+   "text": "the sugar rushes from your gut into your blood within minutes.",
+   "start": 2.49,
+   "end": 5.451
+  },
+  {
+   "i": 2,
+   "text": "Your brain gets a hit of dopamine, so it feels amazing.",
+   "start": 5.691,
+   "end": 8.942
+  },
+  {
+   "i": 3,
+   "text": "But your body can't leave that much sugar in your blood,",
+   "start": 9.182,
+   "end": 11.842
+  },
+  {
+   "i": 4,
+   "text": "so your pancreas pumps out insulin,",
+   "start": 12.322,
+   "end": 14.422
+  },
+  {
+   "i": 5,
+   "text": "which unlocks your cells so they can soak the sugar up.",
+   "start": 14.912,
+   "end": 17.619
+  },
+  {
+   "i": 6,
+   "text": "The rest gets packed into your liver, or turned into fat.",
+   "start": 17.859,
+   "end": 20.827
+  },
+  {
+   "i": 7,
+   "text": "Then, because of all that insulin, your blood sugar can drop below where it started.",
+   "start": 21.067,
+   "end": 25.957
+  },
+  {
+   "i": 8,
+   "text": "That's the crash that leaves you tired, shaky, and craving more candy.",
+   "start": 26.197,
+   "end": 30.161
+  }
+ ]
+}
