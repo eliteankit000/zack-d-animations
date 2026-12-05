@@ -5,6 +5,17 @@ description: Universal 3D cinematic world, character, and object production stud
 
 # Universal 3D Studio & ZackD Video Engine (`v3`)
 
+## Permanent Visual Quality Constitution — Universal Hybrid 3D Cinematic Production Standard
+1. **Permanent Creative Direction:** Automatically select the project's visual direction (`Premium stylized realism`, `Photorealistic cinematic realism`, `Scientific & anatomical realism`, `Industrial & product realism`, `Historical cinematic realism`, `Nature & wildlife realism`, `Fantasy & sci-fi realism`, `Abstract & artistic 3D`) from script, genre, characters, objects, environment, and explicit user/reference direction. Never mix incompatible visual styles without intentional art direction; explicit user/reference styles take precedence.
+2. **Professional Asset-First Policy:** Prioritize **(1) existing approved assets → (2) user-provided assets → (3) professional Blender models → (4) licensed & validated GLB/GLTF models → (5) specialized procedural modeling → (6) primitives only for suitable simple objects, blockouts, and prototypes**. **Never** use collections of spheres, cylinders, capsules, and rounded boxes as final substitutes for complex characters, anatomical organs, machines, or animals.
+3. **Character & Object Quality Standards:** Every important character requires professional anatomical/stylized geometry, consistent identity across all shots, detailed facial structure, appropriate hair, proper clothing geometry, distinct PBR surface materials, natural rigging/deformation, and physical motion. Every important object requires accurate proportions, clean topology, valid UVs, distinct PBR optical materials (avoiding uniform plastic gloss), and valid physical interaction.
+4. **Lighting, Animation & Continuous Cinematography:** Use physically grounded HDRI/Kelvin lighting, natural shadows, restrained bloom (`<= 0.28`), proper weight/momentum/follow-through, deterministic frame evaluation, and continuous single-world camera trajectories with lens/focus/spatial continuity unless editorial cuts are explicitly approved.
+5. **Mandatory Asset Approval & Final Video Quality Gates (`NON-NEGOTIABLE`):**
+   - Every important asset must pass `AssetValidator` geometry/UV/material/provenance inspection before entering final production. Reject primitive-composite fallbacks (`allowProceduralPlaceholders = false`) and verify external GLB/OBJ assets exist on disk.
+   - Never prioritize faster generation over required visual quality, never claim photorealism from resolution alone, and never declare a video production-ready without inspecting rendered visual evidence (`VIDEO_QA_REPORT.md` + contact sheets/keyframes).
+
+---
+
 This skill contains two interoperable tiers:
 1. **`3d-engine/` — Universal Hyperrealistic 3D Cinematic Studio (`@zackd/universal-3d-engine`)** for any subject, environment, character archetype (18 categories), object domain (6 domains), PBR/GLSL shader material, Kelvin/HDRI lighting, Catmull-Rom continuous camera, deterministic Rapier3D physics, Remotion `<ThreeCanvas>`, Blender CLI bridge, and automated visual QA (`VIDEO_QA_REPORT.md`).
 2. **`engine/` + `scripts/` + `demo/` — Classic ZackD Vertical Health Explainer Pipeline (`v2`)**, fully preserved and determinism-hardened (`demo\coffee`, `demo\sugar`, `projects\*`).

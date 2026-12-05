@@ -3,7 +3,7 @@
     {
       "test": "Test 1: Character Consistency & Animation",
       "passed": true,
-      "detail": "1920x1080, chars=1, luma=129/128/126/117/114"
+      "detail": "1920x1080, chars=1, luma=130/128/126/117/114"
     },
     {
       "test": "Test 2: Mechanical Precision Engine",
@@ -28,12 +28,12 @@
     {
       "test": "Test 7: Order-Independent Determinism",
       "passed": true,
-      "detail": "sha256=ac0f57090327442a... match=true"
+      "detail": "sha256=a83b3cabc389e56d... match=true"
     },
     {
       "test": "Test 8: 4K ULTRA Production (3840x2160)",
       "passed": true,
-      "detail": "ffprobe=3840x2160@30/1, elapsed=89.4s, clamp=none"
+      "detail": "ffprobe=3840x2160@30/1, elapsed=92.1s, clamp=none"
     },
     {
       "test": "Test 9: QA Defect Detection & Auto-Repair",

@@ -11,8 +11,8 @@
 
 | Timestamp | Frame | Screenshot | Severity | Category | Cause | Repair Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.00s | 30 | C:\Users\LAPTOP WORLD\Downloads\3D VIDEOS\zackd-skill\zackd\3d-engine\renders\acceptance\test9_qa_repair\f0030.png | CRITICAL | `black-frame` | Camera occluded by wall/mesh, key light missing or turned off, or renderer rendered before shader init. | **verified-fixed** — Verify CameraDirector collision avoidance, confirm key/hemi light intensity > 0.5, and raise min ambient exposure. |
-| 2.00s | 60 | C:\Users\LAPTOP WORLD\Downloads\3D VIDEOS\zackd-skill\zackd\3d-engine\renders\acceptance\test9_qa_repair\f0060.png | CRITICAL | `black-frame` | Camera occluded by wall/mesh, key light missing or turned off, or renderer rendered before shader init. | **verified-fixed** — Verify CameraDirector collision avoidance, confirm key/hemi light intensity > 0.5, and raise min ambient exposure. |
+| 1.00s | 30 | C:\Users\admin\.gemini\config\skills\zackd\3d-engine\renders\acceptance\test9_qa_repair\f0030.png | CRITICAL | `black-frame` | Camera occluded by wall/mesh, key light missing or turned off, or renderer rendered before shader init. | **verified-fixed** — Verify CameraDirector collision avoidance, confirm key/hemi light intensity > 0.5, and raise min ambient exposure. |
+| 2.00s | 60 | C:\Users\admin\.gemini\config\skills\zackd\3d-engine\renders\acceptance\test9_qa_repair\f0060.png | CRITICAL | `black-frame` | Camera occluded by wall/mesh, key light missing or turned off, or renderer rendered before shader init. | **verified-fixed** — Verify CameraDirector collision avoidance, confirm key/hemi light intensity > 0.5, and raise min ambient exposure. |
 
 ## Auto-Repair Actions Taken
 - Applied LearningEngine v1: Lifted ambient fill ratio & exposure after low-luma detection
@@ -21,6 +21,6 @@
 
 | Frame | Time | Mean Luma | Range (P05–P95) | Clipped White | Crushed Black | Edge Energy | DeltaPrev |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0.00s | 68.5 | 42–162 | 0.15% | 0.00% | 5.42 | — |
-| 30 | 1.00s | 83.4 | 33–194 | 0.17% | 1.62% | 6.58 | 37.60 |
-| 60 | 2.00s | 75.9 | 23–199 | 0.06% | 3.05% | 7.72 | 70.49 |
+| 0 | 0.00s | 68.5 | 42–162 | 0.15% | 0.00% | 5.44 | — |
+| 30 | 1.00s | 83.4 | 33–194 | 0.17% | 1.61% | 6.57 | 37.62 |
+| 60 | 2.00s | 75.9 | 23–199 | 0.06% | 3.05% | 7.71 | 70.55 |
