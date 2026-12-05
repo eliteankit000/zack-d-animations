@@ -27,14 +27,33 @@ export interface CharacterAnimationFrame {
   position?: [number, number, number];
   yaw?: number;
   locomotion?: LocomotionClip;
+  clipName?: string;
+  clipSpeed?: number;
+  blendClipName?: string;
+  blendWeight?: number;
+  blendSpeed?: number;
   pose?: CharacterPoseInput;
   expression?: FacialExpressionState;
   lookAtWorld?: [number, number, number];
   groundY?: number;
   xray?: boolean;
+  xrayColor?: string;
 }
 
 export class CharacterAnimator {
+  private static resolveAction(
+    actions: Map<string, THREE.AnimationAction>,
+    wantedRaw: string
+  ): THREE.AnimationAction | undefined {
+    const wanted = wantedRaw.toLowerCase();
+    const direct = actions.get(wanted);
+    if (direct) return direct;
+    for (const [name, act] of actions) {
+      if (name.includes(wanted)) return act;
+    }
+    return undefined;
+  }
+
   /** Evaluate a complete deterministic character pose + expression at absolute timeSec. */
   public static evaluate(char: RiggedCharacterInstance, spec: CharacterAnimationFrame, timeSec: number): void {
     const bp = char.blueprint;
@@ -66,6 +85,104 @@ export class CharacterAnimator {
           char.group.rotation.y = Math.atan2(dx, dz);
         }
       }
+    }
+
+    // Deterministic GLB AnimationMixer clip playback (with optional smooth dual-clip crossfade)
+    if (char.mixer && char.actions && char.actions.size > 0) {
+      const wanted = spec.clipName ?? (loco.type === 'run' ? 'run' : loco.type === 'walk' ? 'walk' : 'idle');
+      let chosen = CharacterAnimator.resolveAction(char.actions, wanted);
+      if (!chosen) {
+        for (const [name, act] of char.actions) {
+          if (!name.includes('tpose')) {
+            chosen = act;
+            break;
+          }
+        }
+      }
+      if (!chosen) {
+        chosen = char.actions.values().next().value;
+      }
+
+      const blendW = clamp(spec.blendWeight ?? 0, 0, 1);
+      const blendAct = spec.blendClipName && blendW > 0.001
+        ? CharacterAnimator.resolveAction(char.actions, spec.blendClipName)
+        : undefined;
+
+      for (const act of char.actions.values()) {
+        act.stop();
+        act.setEffectiveWeight(0);
+      }
+
+      if (chosen && blendAct && blendAct !== chosen && blendW > 0.001) {
+        const durA = Math.max(0.05, chosen.getClip().duration);
+        const spdA = spec.clipSpeed ?? (loco.type === 'walk' ? 1.0 : loco.type === 'run' ? 1.15 : 0.85);
+        const evalA = ((timeSec * spdA) % durA + durA) % durA;
+
+        const durB = Math.max(0.05, blendAct.getClip().duration);
+        const spdB = spec.blendSpeed ?? 0.9;
+        const evalB = ((timeSec * spdB) % durB + durB) % durB;
+
+        chosen.reset();
+        chosen.setEffectiveWeight(1 - blendW);
+        chosen.play();
+        chosen.time = evalA;
+
+        blendAct.reset();
+        blendAct.setEffectiveWeight(blendW);
+        blendAct.play();
+        blendAct.time = evalB;
+
+        char.mixer.update(0);
+      } else if (chosen) {
+        const clipDur = Math.max(0.05, chosen.getClip().duration);
+        const speed = spec.clipSpeed ?? (loco.type === 'walk' ? 1.0 : loco.type === 'run' ? 1.15 : 0.85);
+        const evalTime = ((timeSec * speed) % clipDur + clipDur) % clipDur;
+        chosen.reset();
+        chosen.setEffectiveWeight(1);
+        chosen.play();
+        char.mixer.setTime(evalTime);
+      }
+
+      // Optional IK arm reach / head look-at layered over the skinned GLB pose
+      if (spec.lookAtWorld && char.rig.skeleton.head) {
+        char.group.updateMatrixWorld(true);
+        const headWorld = char.rig.getSocketWorldPosition('head', new THREE.Vector3());
+        const target = new THREE.Vector3(...spec.lookAtWorld);
+        const dirWorld = target.sub(headWorld);
+        if (dirWorld.lengthSq() > 1e-4) {
+          const localDir = dirWorld.normalize().applyQuaternion(char.group.quaternion.clone().invert());
+          const yaw = clamp(Math.atan2(localDir.x, localDir.z), -0.45, 0.45);
+          const pitch = clamp(-Math.asin(clamp(localDir.y, -0.6, 0.6)), -0.3, 0.3);
+          char.rig.skeleton.head.rotation.y += yaw * 0.45;
+          char.rig.skeleton.head.rotation.x += pitch * 0.45;
+        }
+      }
+      if (pose.ikTargetR && char.rig.skeleton.armR) {
+        char.rig.solveTwoBoneIK(char.rig.skeleton.armR, pose.ikTargetR, pose.ikPoleR);
+      }
+      if (pose.ikTargetL && char.rig.skeleton.armL) {
+        char.rig.solveTwoBoneIK(char.rig.skeleton.armL, pose.ikTargetL, pose.ikPoleL);
+      }
+
+      if (spec.groundY != null) {
+        char.rig.clampFeetToGround(spec.groundY);
+      }
+      if (spec.xray != null) {
+        char.setXray(spec.xray, spec.xrayColor);
+      }
+      const expr: FacialExpressionState = {
+        emotions: { [bp.personalityProfile.defaultExpression]: 1.0 },
+        ...(spec.expression ?? {}),
+      };
+      char.setExpression(expr, timeSec);
+      return;
+    }
+
+    if (loco.type === 'walk' || loco.type === 'run') {
+      const start = loco.startTime ?? 0;
+      const end = Math.max(start + 0.01, loco.endTime ?? start + 4);
+      const u = clamp((timeSec - start) / (end - start), 0, 1);
+      const eased = cubicInOut(u);
       // Compute stride phase proportional to actual distance traveled to eliminate foot sliding
       const dist =
         loco.startPos && loco.endPos

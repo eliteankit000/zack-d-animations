@@ -15,13 +15,15 @@ export interface QAReportInput {
   renderProfile: string;
   resolution: string;
   fps: number;
-  blenderAvailable: boolean;
-  blenderNote: string;
+  assetArchitecture?: string;
+  blenderAvailable?: boolean;
+  blenderNote?: string;
   visualMetrics: FramePixelMetrics[];
   visualDefects: VisualDefect[];
   continuity: ContinuityAuditSummary;
   assets: AssetAuditSummary;
   audio: AudioAuditSummary;
+  tileAudit?: { tileCount: number; maxSeamExcessLuma: number; passed: boolean };
   repairedNotes?: string[];
 }
 
@@ -48,7 +50,14 @@ export function generateQAReportMarkdown(input: QAReportInput): string {
   lines.push('');
   lines.push(`- **Overall Verdict:** \`${status}\``);
   lines.push(`- **Render Profile:** \`${input.renderProfile}\` (${input.resolution} @ ${input.fps} fps)`);
-  lines.push(`- **Blender Integration:** ${input.blenderAvailable ? 'Active' : 'Fallback to validated procedural Three.js/GLTF builders'} — ${input.blenderNote}`);
+  lines.push(
+    `- **Asset Architecture:** ${input.assetArchitecture ?? 'Blender-free Three.js + GLB/GLTF + GLSL + FFmpeg'} (${input.assets.registryAssets} registered assets, primitivePlaceholders=${input.assets.primitivePlaceholdersDetected ?? 0})`
+  );
+  if (input.tileAudit) {
+    lines.push(
+      `- **Tiled High-Res Seam Audit:** ${input.tileAudit.passed ? 'PASS' : 'FAIL'} (${input.tileAudit.tileCount} tiles, maxExcess=${input.tileAudit.maxSeamExcessLuma.toFixed(2)} luma)`
+    );
+  }
   lines.push(`- **Camera Continuity:** ${input.continuity.cameraSmooth ? 'CONTINUOUS / PASS' : 'DISCONTINUITY DETECTED'} (max step ${input.continuity.maxPositionStepM.toFixed(3)}m, max rot ${input.continuity.maxAngularStepDeg.toFixed(2)}deg)`);
   lines.push(`- **Characters / Objects Audited:** ${input.continuity.charactersChecked} character(s), ${input.continuity.objectsChecked} object(s), ${input.assets.meshCount} meshes`);
   lines.push(`- **Audio Manifest:** ${input.audio.dialogueCount} dialogue(s), ${input.audio.wordCount} synced word cues, ${input.audio.spatialEventCount} spatial events`);

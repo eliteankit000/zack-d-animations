@@ -19,6 +19,7 @@ export type MaterialCategory =
   | 'organ-wet'
   | 'wood'
   | 'stone'
+  | 'plaster'
   | 'water'
   | 'plastic'
   | 'ceramic'
@@ -69,10 +70,11 @@ const CATEGORY_SURFACE_MAP: Record<MaterialCategory, TextureSurfaceKind> = {
   'organ-wet': 'organic-wet',
   wood: 'wood',
   stone: 'stone',
+  plaster: 'concrete-plaster',
   water: 'water',
-  plastic: 'clay',
+  plastic: 'plastic-matte',
   ceramic: 'clay',
-  rubber: 'stone',
+  rubber: 'rubber',
   foliage: 'organic-fibre',
   soil: 'terrain-forest',
   emissive: 'clay',
@@ -118,18 +120,18 @@ export class PBRMaterialEngine {
 
     switch (spec.category) {
       case 'skin':
-        params.roughness = spec.roughness ?? 0.52;
+        params.roughness = spec.roughness ?? 0.62;
         params.metalness = 0.0;
-        params.sheen = spec.sheen ?? 0.45;
-        params.sheenRoughness = spec.sheenRoughness ?? 0.6;
-        params.sheenColor = new THREE.Color(spec.sheenColor ?? '#FFC2A8');
-        params.clearcoat = spec.clearcoat ?? 0.08;
-        params.clearcoatRoughness = spec.clearcoatRoughness ?? 0.55;
+        params.sheen = spec.sheen ?? 0.38;
+        params.sheenRoughness = spec.sheenRoughness ?? 0.68;
+        params.sheenColor = new THREE.Color(spec.sheenColor ?? '#F5BCA4');
+        params.clearcoat = spec.clearcoat ?? 0.02;
+        params.clearcoatRoughness = spec.clearcoatRoughness ?? 0.7;
         params.ior = 1.4;
         params.thickness = spec.thickness ?? 0.015;
         params.attenuationColor = new THREE.Color(spec.attenuationColor ?? '#D95E4A');
         params.attenuationDistance = spec.attenuationDistance ?? 0.012;
-        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.55, spec.normalScale ?? 0.55);
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.65, spec.normalScale ?? 0.65);
         break;
 
       case 'metal':
@@ -159,12 +161,13 @@ export class PBRMaterialEngine {
         break;
 
       case 'fabric':
-        params.roughness = spec.roughness ?? 0.85;
+        params.roughness = spec.roughness ?? 0.88;
         params.metalness = 0.0;
-        params.sheen = spec.sheen ?? 0.72;
-        params.sheenRoughness = spec.sheenRoughness ?? 0.75;
+        params.clearcoat = 0.0;
+        params.sheen = spec.sheen ?? 0.78;
+        params.sheenRoughness = spec.sheenRoughness ?? 0.82;
         params.sheenColor = new THREE.Color(spec.sheenColor ?? '#EAE6E0');
-        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.7, spec.normalScale ?? 0.7);
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.78, spec.normalScale ?? 0.78);
         break;
 
       case 'organ-wet':
@@ -185,6 +188,14 @@ export class PBRMaterialEngine {
         params.clearcoat = spec.clearcoat ?? 0.15;
         params.clearcoatRoughness = 0.42;
         params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.6, spec.normalScale ?? 0.6);
+        break;
+
+      case 'plaster':
+        params.roughness = spec.roughness ?? 0.90;
+        params.metalness = 0.0;
+        params.clearcoat = 0.0;
+        params.aoMapIntensity = 0.3;
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.25, spec.normalScale ?? 0.25);
         break;
 
       case 'stone':
@@ -231,9 +242,10 @@ export class PBRMaterialEngine {
         break;
 
       case 'rubber':
-        params.roughness = spec.roughness ?? 0.82;
+        params.roughness = spec.roughness ?? 0.86;
         params.metalness = 0.0;
-        params.normalScale = new THREE.Vector2(0.4, 0.4);
+        params.clearcoat = 0.0;
+        params.normalScale = new THREE.Vector2(0.45, 0.45);
         break;
 
       case 'emissive':
@@ -242,13 +254,20 @@ export class PBRMaterialEngine {
         params.emissiveIntensity = spec.emissiveIntensity ?? 1.2;
         break;
 
-      case 'clay':
       case 'plastic':
-      default:
-        params.roughness = spec.roughness ?? 0.48;
+        params.roughness = spec.roughness ?? 0.56;
         params.metalness = spec.metalness ?? 0.0;
-        params.clearcoat = spec.clearcoat ?? 0.25;
+        params.clearcoat = spec.clearcoat ?? 0.08;
+        params.clearcoatRoughness = 0.45;
         params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.25, spec.normalScale ?? 0.25);
+        break;
+
+      case 'clay':
+      default:
+        params.roughness = spec.roughness ?? 0.68;
+        params.metalness = spec.metalness ?? 0.0;
+        params.clearcoat = spec.clearcoat ?? 0.0;
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.35, spec.normalScale ?? 0.35);
         break;
     }
 

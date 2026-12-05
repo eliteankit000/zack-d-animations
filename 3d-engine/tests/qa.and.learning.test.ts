@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   AudioSyncEngine,
   AudioValidator,
-  BlenderBridge,
   LearningEngine,
   VisualInspector,
   writeQAReportFile,
@@ -70,14 +69,12 @@ describe('Visual QA, Defect Detection, Report Generation & Self-Learning', () =>
       const cleanA = makeSolidOrPatternFrame(0, 0, 64, 64, (x, y) => [70 + x, 85 + y, 110]);
       const vis = VisualInspector.inspectSequence([cleanA]);
       const reportPath = join(tmp, 'VIDEO_QA_REPORT.md');
-      const blender = BlenderBridge.detect();
       const res = writeQAReportFile(reportPath, {
         projectName: 'test-qa',
         renderProfile: 'STANDARD',
         resolution: '1920x1080',
         fps: 30,
-        blenderAvailable: blender.available,
-        blenderNote: blender.reason ?? blender.version ?? '',
+        assetArchitecture: 'Blender-free Three.js + GLB/GLTF + GLSL',
         visualMetrics: vis.metrics,
         visualDefects: vis.defects,
         continuity: {
@@ -94,9 +91,15 @@ describe('Visual QA, Defect Detection, Report Generation & Self-Learning', () =>
           meshCount: 12,
           meshesWithoutUvs: 0,
           meshesWithoutMaterials: 0,
+          primitivePlaceholdersDetected: 0,
           registryAssets: 5,
-          provenanceNotes: ['procedural-parametric ok'],
+          provenanceNotes: ['validated-glb ok'],
           defects: [],
+        },
+        tileAudit: {
+          tileCount: 4,
+          maxSeamExcessLuma: 0.4,
+          passed: true,
         },
         audio: audioAudit,
       });
@@ -132,5 +135,22 @@ describe('Visual QA, Defect Detection, Report Generation & Self-Learning', () =>
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('detects tile-border luminance seams in inspectTileSeams and passes seamless gradients', () => {
+    const smooth = makeSolidOrPatternFrame(0, 0, 128, 128, (x, y) => [40 + x, 60 + y, 100]);
+    const cleanSeam = VisualInspector.inspectTileSeams(smooth.data, 128, 128, 64, 64);
+    expect(cleanSeam.passed).toBe(true);
+    expect(cleanSeam.boundariesChecked).toBe(2);
+    expect(cleanSeam.maxBoundaryExcessLuma).toBeLessThan(1.0);
+
+    const seamed = makeSolidOrPatternFrame(0, 0, 128, 128, (x, y) => {
+      const bias = x >= 64 ? 32 : 0;
+      return [40 + x + bias, 60 + y + bias, 100];
+    });
+    const badSeam = VisualInspector.inspectTileSeams(seamed.data, 128, 128, 64, 64);
+    expect(badSeam.passed).toBe(false);
+    expect(badSeam.worstBoundaryType).toBe('vertical');
+    expect(badSeam.worstBoundaryIndex).toBe(64);
   });
 });

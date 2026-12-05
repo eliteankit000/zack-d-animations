@@ -19,6 +19,10 @@ export interface RiggedCharacterInstance {
   rig: CharacterRig;
   facialTargets: FacialRigTargets;
   meshes: THREE.Mesh[];
+  clips?: THREE.AnimationClip[];
+  mixer?: THREE.AnimationMixer;
+  actions?: Map<string, THREE.AnimationAction>;
+  assetSource?: 'validated-glb' | 'procedural-primitive-fallback';
   setXray(enabled: boolean, glassColor?: string): void;
   setExpression(state: FacialExpressionState, timeSec: number): void;
 }
@@ -212,15 +216,39 @@ export class CharacterDesigner {
     this.matEngine = matEngine;
   }
 
-  /** Wrap an already-loaded glTF character (such as hero_male.glb) into the universal RiggedCharacterInstance. */
+  /** Wrap an already-loaded glTF character (Mixamo, Khronos, MPFB, ReadyPlayerMe) into RiggedCharacterInstance. */
   public wrapGLTF(
     blueprint: CharacterIdentityBlueprint,
     gltfScene: THREE.Group,
-    options: { isTposeGlb?: boolean } = {}
+    options: {
+      isTposeGlb?: boolean;
+      clips?: THREE.AnimationClip[];
+      normalizeHeight?: boolean;
+      rotateYRad?: number;
+    } = {}
   ): RiggedCharacterInstance {
     const root = new THREE.Group();
     root.name = `char_${blueprint.id}`;
     root.add(gltfScene);
+
+    if (options.rotateYRad) {
+      gltfScene.rotation.y += options.rotateYRad;
+    }
+
+    if (options.normalizeHeight !== false) {
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(gltfScene);
+      const size = box.getSize(new THREE.Vector3());
+      if (Number.isFinite(size.y) && size.y > 0.05) {
+        const s = blueprint.heightMeters / size.y;
+        gltfScene.scale.multiplyScalar(s);
+      }
+      root.updateMatrixWorld(true);
+      const groundedBox = new THREE.Box3().setFromObject(gltfScene);
+      if (Number.isFinite(groundedBox.min.y)) {
+        gltfScene.position.y -= groundedBox.min.y;
+      }
+    }
 
     const bonesByName = new Map<string, THREE.Object3D>();
     const meshes: THREE.Mesh[] = [];
@@ -235,6 +263,9 @@ export class CharacterDesigner {
         m.castShadow = true;
         m.receiveShadow = true;
         m.frustumCulled = false;
+        if (m.geometry && !m.geometry.getAttribute('normal')) {
+          m.geometry.computeVertexNormals();
+        }
         meshes.push(m);
         origMaterials.set(m, m.material);
       }
@@ -245,18 +276,22 @@ export class CharacterDesigner {
     const findBone = (names: string[]): THREE.Object3D | undefined => {
       for (const n of names) {
         if (bonesByName.has(n)) return bonesByName.get(n);
+        const low = n.toLowerCase();
         for (const [k, v] of bonesByName) {
-          if (k.toLowerCase().includes(n.toLowerCase())) return v;
+          if (k.toLowerCase() === low || k.toLowerCase().replace(/^mixamorig:?/, '') === low) return v;
+        }
+        for (const [k, v] of bonesByName) {
+          if (k.toLowerCase().includes(low)) return v;
         }
       }
       return undefined;
     };
 
-    const hips = findBone(['pelvis', 'hips', 'root']) ?? gltfScene;
-    const spine = findBone(['spine03', 'spine02', 'spine']) ?? hips;
-    const chest = findBone(['spine03', 'chest']) ?? spine;
-    const neck = findBone(['neck02', 'neck01', 'neck']);
-    const head = findBone(['head']) ?? spine;
+    const hips = findBone(['mixamorigHips', 'pelvis', 'hips', 'b_Hip_01', '_rootJoint', 'root']) ?? gltfScene;
+    const spine = findBone(['mixamorigSpine1', 'mixamorigSpine', 'spine03', 'spine02', 'spine', 'b_Spine01_02']) ?? hips;
+    const chest = findBone(['mixamorigSpine2', 'spine03', 'chest', 'b_Spine02_03']) ?? spine;
+    const neck = findBone(['mixamorigNeck', 'neck02', 'neck01', 'neck', 'b_Neck_04']);
+    const head = findBone(['mixamorigHead', 'head', 'b_Head_05']) ?? spine;
 
     const mkChain = (upper: string[], lower: string[], end: string[], pole: [number, number, number], sideSign: 1 | -1): LimbIKChain | undefined => {
       const u = findBone(upper);
@@ -269,13 +304,13 @@ export class CharacterDesigner {
     const fingersL: THREE.Object3D[] = [];
     const fingersR: THREE.Object3D[] = [];
     for (const [k, v] of bonesByName) {
-      if (/finger.*L$/i.test(k)) fingersL.push(v);
-      if (/finger.*R$/i.test(k)) fingersR.push(v);
+      if (/LeftHand(Index|Middle|Ring|Pinky|Thumb)1|finger.*L$/i.test(k)) fingersL.push(v);
+      if (/RightHand(Index|Middle|Ring|Pinky|Thumb)1|finger.*R$/i.test(k)) fingersR.push(v);
     }
 
     const sockets = new Map<string, THREE.Object3D>();
-    const handR = findBone(['wristR', 'hand.R']);
-    const handL = findBone(['wristL', 'hand.L']);
+    const handR = findBone(['mixamorigRightHand', 'RightHand', 'wristR', 'hand.R']);
+    const handL = findBone(['mixamorigLeftHand', 'LeftHand', 'wristL', 'hand.L']);
     if (handR) sockets.set('handR', handR);
     if (handL) sockets.set('handL', handL);
     sockets.set('head', head);
@@ -288,10 +323,10 @@ export class CharacterDesigner {
       chest,
       neck,
       head,
-      armL: mkChain(['upperarm01.L', 'upperarm01L'], ['lowerarm01.L', 'lowerarm01L'], ['wristL', 'hand.L'], [0.35, -0.45, -0.25], 1),
-      armR: mkChain(['upperarm01.R', 'upperarm01R'], ['lowerarm01.R', 'lowerarm01R'], ['wristR', 'hand.R'], [-0.35, -0.45, -0.25], -1),
-      legL: mkChain(['upperleg01.L', 'thigh.L'], ['lowerleg01.L', 'shin.L'], ['foot.L', 'footL'], [0, 0, 0.4], 1),
-      legR: mkChain(['upperleg01.R', 'thigh.R'], ['lowerleg01.R', 'shin.R'], ['foot.R', 'footR'], [0, 0, 0.4], -1),
+      armL: mkChain(['mixamorigLeftArm', 'LeftArm', 'upperarm01.L', 'upperarm01L'], ['mixamorigLeftForeArm', 'LeftForeArm', 'lowerarm01.L', 'lowerarm01L'], ['mixamorigLeftHand', 'LeftHand', 'wristL', 'hand.L'], [0.35, -0.45, -0.25], 1),
+      armR: mkChain(['mixamorigRightArm', 'RightArm', 'upperarm01.R', 'upperarm01R'], ['mixamorigRightForeArm', 'RightForeArm', 'lowerarm01.R', 'lowerarm01R'], ['mixamorigRightHand', 'RightHand', 'wristR', 'hand.R'], [-0.35, -0.45, -0.25], -1),
+      legL: mkChain(['mixamorigLeftUpLeg', 'LeftUpLeg', 'upperleg01.L', 'thigh.L'], ['mixamorigLeftLeg', 'LeftLeg', 'lowerleg01.L', 'shin.L'], ['mixamorigLeftFoot', 'LeftFoot', 'foot.L', 'footL'], [0, 0, 0.4], 1),
+      legR: mkChain(['mixamorigRightUpLeg', 'RightUpLeg', 'upperleg01.R', 'thigh.R'], ['mixamorigRightLeg', 'RightLeg', 'lowerleg01.R', 'shin.R'], ['mixamorigRightFoot', 'RightFoot', 'foot.R', 'footR'], [0, 0, 0.4], -1),
       fingersL,
       fingersR,
       sockets,
@@ -300,12 +335,12 @@ export class CharacterDesigner {
       restPositions,
     };
 
-    const rig = new CharacterRig(skeleton, options.isTposeGlb ?? true);
+    const rig = new CharacterRig(skeleton, options.isTposeGlb ?? false);
     const facialTargets: FacialRigTargets = {
       headBone: head,
-      jawBone: findBone(['jaw']),
-      eyeL: findBone(['eye.L', 'eyeL']),
-      eyeR: findBone(['eye.R', 'eyeR']),
+      jawBone: findBone(['jaw', 'chin']),
+      eyeL: findBone(['eye.L', 'eyeL', 'LeftEye']),
+      eyeR: findBone(['eye.R', 'eyeR', 'RightEye']),
       lidUpperL: findBone(['orbicularis03.L']),
       lidUpperR: findBone(['orbicularis03.R']),
       lidLowerL: findBone(['orbicularis04.L']),
@@ -319,7 +354,19 @@ export class CharacterDesigner {
       restPositions,
     };
 
+    const clips = options.clips ?? [];
+    const mixer = clips.length > 0 ? new THREE.AnimationMixer(gltfScene) : undefined;
+    const actions = new Map<string, THREE.AnimationAction>();
+    if (mixer) {
+      for (const clip of clips) {
+        const act = mixer.clipAction(clip);
+        actions.set(clip.name.toLowerCase(), act);
+      }
+    }
+
     const glassMat = this.matEngine.create({ category: 'xray-glass', color: '#E6FAFF', opacity: 1.0 });
+    root.userData.assetSource = 'validated-glb';
+    root.userData.isPrimitivePlaceholder = false;
 
     return {
       id: blueprint.id,
@@ -328,13 +375,17 @@ export class CharacterDesigner {
       rig,
       facialTargets,
       meshes,
+      clips,
+      mixer,
+      actions,
+      assetSource: 'validated-glb',
       setXray(enabled: boolean, glassColor = '#E6FAFF') {
         (glassMat as THREE.ShaderMaterial).uniforms.uCol.value.set(glassColor);
         for (const m of meshes) {
           if (enabled) {
             const name = m.name.toLowerCase();
             m.material = glassMat;
-            m.visible = !(name.includes('hair') || name.includes('short') || name.includes('eyebrow') || name.includes('eyelash'));
+            m.visible = !(name.includes('hair') || name.includes('eyebrow') || name.includes('eyelash'));
           } else {
             m.material = origMaterials.get(m)!;
             m.visible = true;
@@ -786,6 +837,8 @@ export class CharacterDesigner {
     };
 
     const glassMat = this.matEngine.create({ category: 'xray-glass', color: '#E6FAFF', opacity: 1.0 });
+    root.userData.assetSource = 'procedural-primitive-fallback';
+    root.userData.isPrimitivePlaceholder = bp.category !== 'low-poly' && bp.category !== 'stylized-human';
 
     return {
       id: bp.id,
@@ -794,6 +847,7 @@ export class CharacterDesigner {
       rig,
       facialTargets,
       meshes,
+      assetSource: 'procedural-primitive-fallback',
       setXray(enabled: boolean, glassColor = '#E6FAFF') {
         (glassMat as THREE.ShaderMaterial).uniforms.uCol.value.set(glassColor);
         for (const m of meshes) {
@@ -956,7 +1010,9 @@ export class CharacterDesigner {
     const rig = new CharacterRig({ root, hips, spine, head, fingersL: [], fingersR: [], sockets: new Map([['head', head]]), bonesByName: new Map(), restRotations, restPositions });
     const facialTargets: FacialRigTargets = { headBone: head, morphMeshes: [], restRotations, restPositions };
     const glassMat = this.matEngine.create({ category: 'xray-glass', color: '#E6FAFF', opacity: 1.0 });
-    return { id: bp.id, blueprint: bp, group: root, rig, facialTargets, meshes, setXray(on) { for (const m of meshes) m.material = on ? glassMat : origMaterials.get(m)!; }, setExpression(s, t) { FacialAnimationEngine.apply(facialTargets, s, t); } };
+    root.userData.assetSource = 'procedural-primitive-fallback';
+    root.userData.isPrimitivePlaceholder = true;
+    return { id: bp.id, blueprint: bp, group: root, rig, facialTargets, meshes, assetSource: 'procedural-primitive-fallback', setXray(on) { for (const m of meshes) m.material = on ? glassMat : origMaterials.get(m)!; }, setExpression(s, t) { FacialAnimationEngine.apply(facialTargets, s, t); } };
   }
 
   private buildWingedOrAquatic(bp: CharacterIdentityBlueprint): RiggedCharacterInstance {
@@ -982,7 +1038,9 @@ export class CharacterDesigner {
     const rig = new CharacterRig({ root, hips, spine, head, fingersL: [], fingersR: [], sockets: new Map([['head', head]]), bonesByName: new Map(), restRotations, restPositions });
     const facialTargets: FacialRigTargets = { headBone: head, morphMeshes: [], restRotations, restPositions };
     const glassMat = this.matEngine.create({ category: 'xray-glass', color: '#E6FAFF', opacity: 1.0 });
-    return { id: bp.id, blueprint: bp, group: root, rig, facialTargets, meshes, setXray(on) { for (const m of meshes) m.material = on ? glassMat : origMaterials.get(m)!; }, setExpression(s, t) { FacialAnimationEngine.apply(facialTargets, s, t); } };
+    root.userData.assetSource = 'procedural-primitive-fallback';
+    root.userData.isPrimitivePlaceholder = true;
+    return { id: bp.id, blueprint: bp, group: root, rig, facialTargets, meshes, assetSource: 'procedural-primitive-fallback', setXray(on) { for (const m of meshes) m.material = on ? glassMat : origMaterials.get(m)!; }, setExpression(s, t) { FacialAnimationEngine.apply(facialTargets, s, t); } };
   }
 
   private buildInsectOrMicrobe(bp: CharacterIdentityBlueprint): RiggedCharacterInstance {
@@ -1007,7 +1065,9 @@ export class CharacterDesigner {
     const rig = new CharacterRig({ root, hips, spine, head, fingersL: [], fingersR: [], sockets: new Map([['head', head]]), bonesByName: new Map(), restRotations, restPositions });
     const facialTargets: FacialRigTargets = { headBone: head, morphMeshes: [], restRotations, restPositions };
     const glassMat = this.matEngine.create({ category: 'xray-glass', color: '#E6FAFF', opacity: 1.0 });
-    return { id: bp.id, blueprint: bp, group: root, rig, facialTargets, meshes, setXray(on) { for (const m of meshes) m.material = on ? glassMat : origMaterials.get(m)!; }, setExpression(s, t) { FacialAnimationEngine.apply(facialTargets, s, t); } };
+    root.userData.assetSource = 'procedural-primitive-fallback';
+    root.userData.isPrimitivePlaceholder = true;
+    return { id: bp.id, blueprint: bp, group: root, rig, facialTargets, meshes, assetSource: 'procedural-primitive-fallback', setXray(on) { for (const m of meshes) m.material = on ? glassMat : origMaterials.get(m)!; }, setExpression(s, t) { FacialAnimationEngine.apply(facialTargets, s, t); } };
   }
 
   private buildVoxelCharacter(bp: CharacterIdentityBlueprint): RiggedCharacterInstance {

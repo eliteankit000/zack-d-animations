@@ -1,8 +1,10 @@
 /**
  * AssetRegistry.ts
  * Universal reusable asset library, provenance tracking, quality gating, and
- * intelligent resource routing (never silently substituting an inferior asset).
+ * intelligent Blender-free resource routing (never silently substituting an inferior asset).
  */
+
+import type { AssetManifestRecord } from './GLBAssetLoader.js';
 
 export type AssetCategory =
   | 'character-model'
@@ -22,15 +24,20 @@ export type AssetCategory =
 
 export type AssetSourceKind =
   | 'reused-approved'
-  | 'procedural-geometry'
-  | 'blender-model'
+  | 'validated-glb'
   | 'authorized-library'
+  | 'bodyparts3d'
+  | 'z-anatomy'
+  | 'polyhaven-cc0'
+  | 'khronos-sample'
+  | 'threejs-gltf'
+  | 'specialized-parametric'
+  | 'procedural-geometry'
   | 'procedural-texture'
   | 'custom-shader'
   | 'reference-asset'
   | 'specialized-animation'
-  | 'bodyparts3d'
-  | 'mpfb-cc0';
+  | 'primitive-blockout';
 
 export interface AssetMetadataEntry {
   id: string;
@@ -41,6 +48,10 @@ export interface AssetMetadataEntry {
   dependencies: string[];
   source: AssetSourceKind;
   uri?: string;
+  diskVerified?: boolean;
+  sha256?: string;
+  triangleCount?: number;
+  hasUVs?: boolean;
   license: string;
   attribution?: string;
   qualityScore: number; // 0..1
@@ -61,8 +72,7 @@ export interface AssetRoutingRequest {
   styleName: string;
   minQualityScore?: number;
   allowProcedural?: boolean;
-  preferBlender?: boolean;
-  blenderAvailable?: boolean;
+  allowPrimitiveFallback?: boolean;
   hasReferenceAsset?: boolean;
   referenceUri?: string;
   allowCrossProjectReuse?: boolean;
@@ -73,9 +83,9 @@ export interface AssetRoutingDecision {
   strategy:
     | 'reuse-approved'
     | 'reference-asset'
-    | 'blender-pipeline'
+    | 'validated-glb'
     | 'authorized-library'
-    | 'procedural-parametric'
+    | 'specialized-parametric'
     | 'custom-shader'
     | 'blocked-missing-asset';
   asset?: AssetMetadataEntry;
@@ -96,6 +106,10 @@ export class AssetRegistry {
   public get(id: string, version?: number): AssetMetadataEntry | undefined {
     if (version != null) return this.entries.get(`${id}@v${version}`);
     return this.entries.get(id);
+  }
+
+  public clear(): void {
+    this.entries.clear();
   }
 
   public findByCategory(category: AssetCategory, tag?: string): AssetMetadataEntry[] {
@@ -125,15 +139,59 @@ export class AssetRegistry {
     return out;
   }
 
+  /** Register actual verified GLB/HDRI files from assets/shared/asset-manifest.json. */
+  public registerVerifiedManifest(records: AssetManifestRecord[], baseUriPrefix = 'assets/shared'): void {
+    const now = '2026-12-05T00:00:00Z';
+    for (const rec of records) {
+      const source: AssetSourceKind = rec.license.includes('Poly Haven')
+        ? 'polyhaven-cc0'
+        : rec.license.includes('BodyParts3D')
+          ? 'bodyparts3d'
+          : rec.license.includes('Z-Anatomy')
+            ? 'z-anatomy'
+            : rec.license.includes('Khronos')
+              ? 'khronos-sample'
+              : rec.license.includes('Three.js')
+                ? 'threejs-gltf'
+                : 'validated-glb';
+
+      this.register({
+        id: rec.id,
+        version: 1,
+        category: rec.category,
+        name: rec.file,
+        tags: rec.tags,
+        dependencies: [],
+        source,
+        uri: `${baseUriPrefix}/${rec.relativePath}`,
+        diskVerified: true,
+        sha256: rec.sha256,
+        triangleCount: rec.totalTriangles,
+        hasUVs: rec.hasUVs,
+        license: rec.license,
+        attribution: rec.license,
+        qualityScore: 0.92,
+        compatibility: {
+          styles: ['*'],
+          minQualityProfile: 'STANDARD',
+          rigType: rec.skinCount && rec.skinCount > 0 ? 'gltf-skinned' : undefined,
+        },
+        createdAt: now,
+        notes: `${rec.totalTriangles ?? 0} tris, UVs=${rec.hasUVs ?? true}, SHA256=${rec.sha256.slice(0, 12)}`,
+      });
+    }
+  }
+
   /**
-   * Intelligent resource router following Section 17 rules:
-   * - Reuse approved compatible assets (without cross-project mismatch).
-   * - Use reference assets or Blender when available.
-   * - Generate procedural parametric assets only if quality threshold can be met.
-   * - Never silently substitute a low-quality asset.
+   * Blender-free Asset-First router following Permanent Visual Quality Constitution §2:
+   * 1) Approved/reused registry assets (verified on disk)
+   * 2) User reference assets
+   * 3) Validated GLB/GLTF models
+   * 4) Specialized parametric builders (e.g., involute gears — never sphere/capsule human/organ proxies)
+   * 5) Blocked if primitive fallback disallowed
    */
   public route(req: AssetRoutingRequest): AssetRoutingDecision {
-    const minQ = req.minQualityScore ?? 0.72;
+    const minQ = req.minQualityScore ?? 0.75;
     const limitations: string[] = [];
 
     if (req.hasReferenceAsset && req.referenceUri) {
@@ -149,8 +207,11 @@ export class AssetRegistry {
         const sameProject = !existing.projectScope || !req.projectScope || existing.projectScope === req.projectScope;
         const styleOk =
           existing.compatibility.styles.includes('*') || existing.compatibility.styles.includes(req.styleName);
-        if ((sameProject || req.allowCrossProjectReuse) && styleOk && existing.qualityScore >= minQ) {
+        if ((sameProject || req.allowCrossProjectReuse) && styleOk && existing.qualityScore >= minQ && existing.diskVerified !== false) {
           return { strategy: 'reuse-approved', asset: existing, limitations };
+        }
+        if (existing.diskVerified === false) {
+          limitations.push(`Registered asset "${existing.id}" is not verified on disk (${existing.uri ?? 'no uri'}).`);
         }
         if (!styleOk) {
           limitations.push(
@@ -165,6 +226,7 @@ export class AssetRegistry {
 
     const candidates = this.findByCategory(req.category).filter(
       (a) =>
+        a.diskVerified !== false &&
         a.qualityScore >= minQ &&
         (a.compatibility.styles.includes('*') || a.compatibility.styles.includes(req.styleName)) &&
         (!a.projectScope || !req.projectScope || a.projectScope === req.projectScope || req.allowCrossProjectReuse) &&
@@ -173,35 +235,26 @@ export class AssetRegistry {
     if (candidates.length > 0) {
       const top = candidates[0];
       return {
-        strategy: top.source === 'authorized-library' || top.source === 'bodyparts3d' || top.source === 'mpfb-cc0'
-          ? 'authorized-library'
-          : 'reuse-approved',
+        strategy: top.source === 'validated-glb' || top.source === 'polyhaven-cc0' || top.source === 'khronos-sample' || top.source === 'threejs-gltf'
+          ? 'validated-glb'
+          : 'authorized-library',
         asset: top,
         limitations,
       };
-    }
-
-    if (req.preferBlender) {
-      if (req.blenderAvailable) {
-        return { strategy: 'blender-pipeline', limitations };
-      }
-      limitations.push(
-        `Blender executable is not installed on host; offline sculpted GLB export is unavailable for "${req.subjectName}".`
-      );
     }
 
     if (req.category === 'shader') {
       return { strategy: 'custom-shader', limitations };
     }
 
-    if (req.allowProcedural !== false) {
+    const isComplexOrganicSubject =
+      req.category === 'character-model' ||
+      /\b(human|person|woman|man|heart|brain|lung|liver|kidney|organ|fox|animal|bird|dog|cat)\b/i.test(req.subjectName);
+
+    if (req.allowProcedural && !(isComplexOrganicSubject && req.allowPrimitiveFallback === false)) {
       return {
-        strategy: 'procedural-parametric',
+        strategy: 'specialized-parametric',
         limitations,
-        validatedAlternative:
-          limitations.length > 0
-            ? `Using high-detail parametric procedural Three.js geometry & synthesized PBR maps for "${req.subjectName}" (with explicit QA validation).`
-            : undefined,
       };
     }
 
@@ -209,82 +262,8 @@ export class AssetRegistry {
       strategy: 'blocked-missing-asset',
       limitations: [
         ...limitations,
-        `No approved asset meets quality >= ${minQ} for "${req.subjectName}" (${req.category}) and procedural fallback was disallowed.`,
+        `No verified GLB asset meets quality >= ${minQ} for "${req.subjectName}" (${req.category}); primitive substitution rejected by Asset-First Policy.`,
       ],
     };
-  }
-
-  /** Pre-seed registry with verified assets bundled inside zackd/assets/shared. */
-  public registerBuiltInZackdAssets(): void {
-    const now = '2026-12-05T00:00:00Z';
-    this.register({
-      id: 'char-hero-male-mpfb',
-      version: 1,
-      category: 'character-model',
-      name: 'MPFB Realistic Adult Male (hero_male.glb)',
-      tags: ['human', 'male', 'adult', 'person', 'patient', 'man'],
-      dependencies: [],
-      source: 'mpfb-cc0',
-      uri: 'assets/shared/models/hero_male.glb',
-      license: 'CC0 (MakeHuman / MPFB)',
-      attribution: 'MakeHuman / MPFB CC0',
-      qualityScore: 0.91,
-      compatibility: { styles: ['*', 'photorealistic', 'hyperrealistic-cinematic', 'medical-visualization', 'documentary-realism'], minQualityProfile: 'STANDARD', rigType: 'mpfb-163' },
-      createdAt: now,
-    });
-    this.register({
-      id: 'char-head-lps',
-      version: 1,
-      category: 'character-model',
-      name: 'Lee Perry-Smith Scanned Bust',
-      tags: ['head', 'face', 'human', 'scan'],
-      dependencies: [],
-      source: 'authorized-library',
-      uri: 'assets/shared/models/lps_LeePerrySmith.glb',
-      license: 'CC BY 3.0 (Infinite Realities)',
-      attribution: 'Lee Perry-Smith / Infinite Realities, CC BY 3.0',
-      qualityScore: 0.94,
-      compatibility: { styles: ['photorealistic', 'hyperrealistic-cinematic', 'medical-visualization'], minQualityProfile: 'STANDARD' },
-      createdAt: now,
-    });
-    this.register({
-      id: 'hdri-studio-small-09',
-      version: 1,
-      category: 'lighting-preset',
-      name: 'Poly Haven Studio Small 09 (2K HDR)',
-      tags: ['studio', 'hdri', 'lighting'],
-      dependencies: [],
-      source: 'authorized-library',
-      uri: 'assets/shared/hdri/studio_small_09_2k.hdr',
-      license: 'CC0 (Poly Haven)',
-      attribution: 'Poly Haven CC0',
-      qualityScore: 0.92,
-      compatibility: { styles: ['*'], minQualityProfile: 'STANDARD' },
-      createdAt: now,
-    });
-    const anatomyParts = [
-      'brain', 'skull', 'mandible', 'heart', 'heartwall', 'lungL', 'lungR',
-      'liver', 'stomach', 'smallint', 'largeint', 'kidneyL', 'kidneyR',
-      'esophagus', 'trachea', 'diaphragm', 'ribcage', 'spine', 'pelvis',
-      'spinalcord', 'arteries_all', 'veins_all', 'nerves', 'nervous',
-      'pancreas', 'spleen', 'bladder', 'tongue', 'softpalate', 'adrenals',
-    ];
-    for (const part of anatomyParts) {
-      this.register({
-        id: `anat-${part}`,
-        version: 1,
-        category: 'object-model',
-        name: `BodyParts3D ${part}`,
-        tags: ['anatomy', 'organ', 'medical', part],
-        dependencies: [],
-        source: 'bodyparts3d',
-        uri: `assets/shared/anatomy/${part}.obj`,
-        license: 'CC BY-SA 2.1 JP (DBCLS)',
-        attribution: 'BodyParts3D, © DBCLS, CC BY-SA 2.1 JP',
-        qualityScore: 0.9,
-        compatibility: { styles: ['*', 'medical-visualization', 'scientific-visualization', 'hyperrealistic-cinematic'], minQualityProfile: 'STANDARD' },
-        createdAt: now,
-      });
-    }
   }
 }

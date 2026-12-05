@@ -33,6 +33,15 @@ export class InteractionEngine {
     }
   }
 
+  /** Restore an object's X/Z/rotation to its blueprint resting transform and place flush on surfaceY. */
+  public static restoreToRestSurface(obj: ObjectInstance, surfaceY?: number): void {
+    const tr = obj.blueprint.initialTransform;
+    obj.group.position.set(...tr.position);
+    obj.group.rotation.set(...tr.rotationEuler);
+    obj.group.scale.set(...tr.scale);
+    this.placeOnSurface(obj, surfaceY ?? tr.position[1]);
+  }
+
   /** Have a character reach for and hold an object in their left or right hand via IK + socket attachment. */
   public static holdInHand(
     char: RiggedCharacterInstance,

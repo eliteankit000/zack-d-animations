@@ -45,6 +45,8 @@ export interface EnvironmentBlueprint {
   foliageCount: number;
   rockCount: number;
   architectureProps: boolean;
+  openPortals?: Array<'-z' | '+z' | '-x' | '+x'>;
+  includeWindow?: boolean;
   atmosphere: {
     skyZenith: string;
     skyHorizon: string;
@@ -103,6 +105,8 @@ export class EnvironmentDesigner {
       foliageCount: input.foliageCount ?? (category === 'forest' ? 28 : category === 'mountain' ? 10 : category === 'street' ? 4 : 0),
       rockCount: input.rockCount ?? (category === 'forest' || category === 'mountain' || category === 'desert' ? 18 : 0),
       architectureProps: input.architectureProps ?? !isOutdoor,
+      openPortals: input.openPortals ?? (category === 'home' ? ['+z'] : []),
+      includeWindow: input.includeWindow ?? (category === 'home' || category === 'indoor' || category === 'laboratory' || category === 'hospital'),
       atmosphere: {
         skyZenith: isSpace ? '#060A14' : category === 'industrial' ? '#495866' : '#2E6299',
         skyHorizon: isSpace ? '#121E36' : category === 'desert' ? '#EAD3B3' : '#C2DFF2',

@@ -24,6 +24,8 @@ export type TextureSurfaceKind =
   | 'organic-fibre'
   | 'terrain-forest'
   | 'concrete-plaster'
+  | 'rubber'
+  | 'plastic-matte'
   | 'clay';
 
 export interface PBRTextureSet {
@@ -73,7 +75,7 @@ export class TextureEngine {
   public static maxSynthGrid =
     typeof process !== 'undefined' && process.env && (process.env.VITEST || process.env.NODE_ENV === 'test')
       ? 128
-      : 512;
+      : 1024;
 
   private readonly cache = new Map<string, PBRTextureSet>();
 
@@ -136,15 +138,32 @@ export class TextureEngine {
           aoVal = clamp(1.0 - scratchMask * 0.25, 0.65, 1.0);
           mixC = clamp(0.2 + Math.abs(streak) * 0.35 + scratchMask * 0.4, 0, 1);
         } else if (opts.kind === 'wood') {
-          const warp = fbm2D(u * 4, v * 3, 3, 2.0, 0.5, seed) * 0.35;
-          const rings = Math.sin((u * 18 + warp * 8 + Math.hypot(u - 0.5, (v - 0.5) * 0.3) * 14) * Math.PI);
-          const grain = fbm2D(u * 40, v * 10, 2, 2.0, 0.5, seed + 47);
-          const band = 0.5 + 0.5 * rings;
-          hVal = 0.45 + band * 0.25 + grain * 0.15;
-          rVal = clamp(0.45 + (1 - band) * 0.25 + grain * 0.1, 0.25, 0.85);
-          aoVal = clamp(0.82 + band * 0.18, 0.6, 1.0);
-          mixC = clamp(band * 0.75 + grain * 0.2, 0, 1);
-        } else if (opts.kind === 'stone' || opts.kind === 'concrete-plaster') {
+          // Architectural straight oak plank floorboards with staggered end joints & subtle woodgrain
+          const plankCols = 6;
+          const plankIdx = Math.floor(u * plankCols);
+          const vStagger = (v + hashFloat(plankIdx, seed + 17) * 0.45) % 1;
+          const rowIdx = Math.floor(vStagger * 2);
+          const plankTone = (hashFloat(plankIdx * 13 + rowIdx, seed + 23) - 0.5) * 0.14;
+          const edgeU = Math.min((u * plankCols) % 1, 1 - ((u * plankCols) % 1));
+          const edgeV = Math.min((vStagger * 2) % 1, 1 - ((vStagger * 2) % 1));
+          const groove = edgeU < 0.022 || edgeV < 0.012 ? 1 : 0;
+          const grain = fbm2D(u * 26 + plankIdx * 1.7, v * 5.5 + rowIdx * 2.3, 3, 2.0, 0.5, seed + 47);
+          const fiber = Math.sin((u * 140 + grain * 4.5) * Math.PI) * 0.12;
+          const woodTone = clamp(0.42 + grain * 0.24 + fiber + plankTone, 0.1, 0.85);
+          hVal = groove ? 0.15 : 0.52 + grain * 0.14 + fiber * 0.08;
+          rVal = clamp((groove ? 0.88 : 0.48) + (1 - woodTone) * 0.16, 0.30, 0.92);
+          aoVal = groove ? 0.38 : clamp(0.88 + grain * 0.1, 0.72, 1.0);
+          mixC = groove ? 0.85 : woodTone;
+        } else if (opts.kind === 'concrete-plaster') {
+          // Matte Venetian / painted studio drywall plaster (subtle fine trowel texture, zero cracked marble swirls)
+          const trowel = fbm2D(u * 4.5, v * 4.5, 3, 2.0, 0.5, seed);
+          const fine = fbm2D(u * 24, v * 24, 2, 2.0, 0.5, seed + 53) * 0.35;
+          const grit = (hashFloat(idx, seed) - 0.5) * 0.05;
+          hVal = clamp(0.5 + trowel * 0.06 + fine * 0.04 + grit, 0.3, 0.7);
+          rVal = clamp(0.86 + trowel * 0.06 + grit * 0.5, 0.74, 0.96);
+          aoVal = clamp(0.95 + trowel * 0.04, 0.88, 1.0);
+          mixC = clamp(0.18 + trowel * 0.14 + fine * 0.06, 0.05, 0.38);
+        } else if (opts.kind === 'stone') {
           const coarse = fbm2D(u * 6, v * 6, 4, 2.1, 0.55, seed);
           const crack = Math.max(0, 1 - Math.abs(fbm2D(u * 10, v * 10, 3, 2.2, 0.5, seed + 89)) * 7.5) * wear;
           const grit = hashFloat(idx, seed) * 0.08;
@@ -187,6 +206,12 @@ export class TextureEngine {
           rVal = clamp((opts.kind === 'organic-wet' ? 0.24 : 0.42) + detail * 0.12, 0.12, 0.72);
           aoVal = clamp(0.88 + detail * 0.15, 0.55, 1.0);
           mixC = clamp(0.4 + baseN * 0.35, 0, 1);
+        } else if (opts.kind === 'rubber' || opts.kind === 'plastic-matte') {
+          const grain = fbm2D(u * 26, v * 26, 3, 2.0, 0.5, seed) * 0.5 + hashFloat(idx, seed) * 0.16;
+          hVal = clamp(0.5 + grain * 0.22, 0, 1);
+          rVal = clamp((opts.kind === 'rubber' ? 0.84 : 0.54) + grain * 0.12, 0.38, 0.96);
+          aoVal = clamp(0.92 + grain * 0.08, 0.7, 1.0);
+          mixC = clamp(0.25 + grain * 0.25, 0, 1);
         } else {
           // clay
           const thumb = fbm2D(u * 10, v * 10, 3, 2.0, 0.5, seed);

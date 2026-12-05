@@ -59,9 +59,9 @@ export class WorldBuilder {
       tGeo.rotateX(-Math.PI / 2);
       const pos = tGeo.attributes.position as THREE.BufferAttribute;
       const colors = new Float32Array(pos.count * 3);
-      const cSoil = new THREE.Color(cat === 'desert' ? '#D6B682' : '#7A5E3E');
-      const cGrass = new THREE.Color(cat === 'desert' ? '#C7A167' : cat === 'mountain' ? '#586A4D' : '#4E7A3C');
-      const cRock = new THREE.Color('#7C7B74');
+      const cSoil = new THREE.Color(cat === 'desert' ? '#D6B682' : '#5E4731');
+      const cGrass = new THREE.Color(cat === 'desert' ? '#C7A167' : cat === 'mountain' ? '#516346' : '#3B652D');
+      const cRock = new THREE.Color('#666862');
       const tmpC = new THREE.Color();
 
       for (let i = 0; i < pos.count; i++) {
@@ -70,8 +70,8 @@ export class WorldBuilder {
         const ly = heightLocal(lx, lz);
         pos.setY(i, ly);
         const trailMask = Math.exp(-Math.pow(lx / 1.8, 2));
-        const rockMask = Math.min(1, Math.max(0, (ly - bp.terrainReliefM * 0.45) / Math.max(0.2, bp.terrainReliefM * 0.5)));
-        tmpC.copy(cGrass).lerp(cSoil, trailMask * 0.85).lerp(cRock, rockMask);
+        const rockMask = Math.min(1, Math.max(0, (ly - bp.terrainReliefM * 0.65) / Math.max(0.2, bp.terrainReliefM * 0.45)));
+        tmpC.copy(cGrass).lerp(cSoil, trailMask * 0.62).lerp(cRock, rockMask);
         colors[i * 3] = tmpC.r;
         colors[i * 3 + 1] = tmpC.g;
         colors[i * 3 + 2] = tmpC.b;
@@ -81,9 +81,9 @@ export class WorldBuilder {
 
       const terrainMat = this.matEngine.create({
         category: 'soil',
-        color: '#FFFFFF',
-        secondaryColor: '#DCD6CE',
-        roughness: 0.92,
+        color: cat === 'desert' ? '#EADBC2' : '#BCC8A2',
+        secondaryColor: cat === 'desert' ? '#CBB492' : '#7D8E62',
+        roughness: 0.94,
         repeat: [10, 10],
         seed: `${bp.id}-terrain`,
       }) as THREE.MeshPhysicalMaterial;
@@ -91,6 +91,31 @@ export class WorldBuilder {
       const terrain = new THREE.Mesh(tGeo, terrainMat);
       terrain.receiveShadow = true;
       group.add(terrain);
+
+      // Distant surrounding terrain horizon ring so world never ends in an abrupt sky drop-off
+      const skirtGeo = new THREE.RingGeometry(Math.max(W, D) * 0.48, 175, 48, 4);
+      skirtGeo.rotateX(-Math.PI / 2);
+      const sPos = skirtGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < sPos.count; i++) {
+        const sx = sPos.getX(i);
+        const sz = sPos.getZ(i);
+        const r = Math.hypot(sx, sz);
+        const outerK = Math.max(0, (r - Math.max(W, D) * 0.52) / 110);
+        const ridge = Math.max(0, fbm2D(sx * 0.025, sz * 0.025, 3, 2.0, 0.55, seed + 511)) * 18.0;
+        sPos.setY(i, ridge * outerK - 0.15);
+      }
+      skirtGeo.computeVertexNormals();
+      const skirtMat = this.matEngine.create({
+        category: 'soil',
+        color: cat === 'desert' ? '#B99867' : '#3C5438',
+        secondaryColor: cat === 'desert' ? '#96774C' : '#2C3F2B',
+        roughness: 0.94,
+        repeat: [16, 16],
+        seed: `${bp.id}-horizon`,
+      });
+      const skirt = new THREE.Mesh(skirtGeo, skirtMat);
+      skirt.receiveShadow = true;
+      group.add(skirt);
 
       // Optional stream / water plane
       if (bp.waterLevelM != null || cat === 'ocean') {
@@ -187,10 +212,11 @@ export class WorldBuilder {
         seed: `${bp.id}-floor`,
       });
       const wallMat = this.matEngine.create({
-        category: 'stone',
-        color: isCleanLab ? '#C0C9D4' : cat === 'industrial' ? '#636970' : '#D9CFC1',
-        roughness: 0.86,
-        repeat: [2, 1],
+        category: 'plaster',
+        color: isCleanLab ? '#2D3642' : cat === 'industrial' ? '#565D66' : '#DDD5C8',
+        secondaryColor: isCleanLab ? '#222A34' : cat === 'industrial' ? '#484E56' : '#CFC6B8',
+        roughness: 0.9,
+        repeat: [3, 1.5],
         seed: `${bp.id}-wall`,
       });
       const trimMat = this.matEngine.create({ category: 'metal', color: '#333B44', seed: `${bp.id}-trim` });
@@ -208,26 +234,63 @@ export class WorldBuilder {
         group.add(wall);
       }
 
-      // Front & back walls with central doorway opening (width 2.0m, height 2.5m) so camera can fly straight in/out!
+      // Front & back walls: cut open doorway portals ONLY where explicitly requested by openPortals
       const doorW = Math.min(2.2, W * 0.36);
       const doorH = Math.min(2.6, H * 0.72);
       const sideW = (W - doorW) * 0.5;
-      for (const sz of [-1, 1]) {
-        for (const sx of [-1, 1]) {
-          const panel = new THREE.Mesh(createBeveledBoxGeometry(sideW, H, 0.18, 0.004), wallMat);
-          panel.position.set(sx * (doorW * 0.5 + sideW * 0.5), H * 0.5, sz * (D * 0.5));
-          panel.castShadow = panel.receiveShadow = true;
-          group.add(panel);
-        }
-        const header = new THREE.Mesh(createBeveledBoxGeometry(doorW, H - doorH, 0.18, 0.004), wallMat);
-        header.position.set(0, doorH + (H - doorH) * 0.5, sz * (D * 0.5));
-        header.castShadow = header.receiveShadow = true;
-        group.add(header);
+      const portals = new Set(bp.openPortals ?? []);
 
-        // Door frame casing
-        const casingTop = new THREE.Mesh(createBeveledBoxGeometry(doorW + 0.12, 0.1, 0.24, 0.004), trimMat);
-        casingTop.position.set(0, doorH, sz * (D * 0.5));
-        group.add(casingTop);
+      for (const [portalKey, sz] of [
+        ['-z', -1],
+        ['+z', 1],
+      ] as const) {
+        if (portals.has(portalKey)) {
+          for (const sx of [-1, 1]) {
+            const panel = new THREE.Mesh(createBeveledBoxGeometry(sideW, H, 0.18, 0.004), wallMat);
+            panel.position.set(sx * (doorW * 0.5 + sideW * 0.5), H * 0.5, sz * (D * 0.5));
+            panel.castShadow = panel.receiveShadow = true;
+            group.add(panel);
+          }
+          const header = new THREE.Mesh(createBeveledBoxGeometry(doorW, H - doorH, 0.18, 0.004), wallMat);
+          header.position.set(0, doorH + (H - doorH) * 0.5, sz * (D * 0.5));
+          header.castShadow = header.receiveShadow = true;
+          group.add(header);
+
+          const casingTop = new THREE.Mesh(createBeveledBoxGeometry(doorW + 0.12, 0.1, 0.24, 0.004), trimMat);
+          casingTop.position.set(0, doorH, sz * (D * 0.5));
+          group.add(casingTop);
+        } else {
+          // Solid rear/front architectural wall with framed recessed window or wainscot trim
+          const solidWall = new THREE.Mesh(createBeveledBoxGeometry(W, H, 0.18, 0.005), wallMat);
+          solidWall.position.set(0, H * 0.5, sz * (D * 0.5));
+          solidWall.castShadow = solidWall.receiveShadow = true;
+          group.add(solidWall);
+        }
+      }
+
+      // Baseboards along walls + framed studio/daylight window on -X wall
+      const baseH = 0.14;
+      for (const sx of [-1, 1]) {
+        const bb = new THREE.Mesh(createBeveledBoxGeometry(0.04, baseH, D, 0.003), trimMat);
+        bb.position.set(sx * (W * 0.5 - 0.1), baseH * 0.5, 0);
+        group.add(bb);
+      }
+      if (bp.includeWindow !== false) {
+        const winFrame = new THREE.Mesh(createBeveledBoxGeometry(0.08, 1.45, 2.05, 0.004), trimMat);
+        winFrame.position.set(-W * 0.5 + 0.11, H * 0.52, -D * 0.12);
+        group.add(winFrame);
+        const winPaneMat = this.matEngine.create({
+          category: 'emissive',
+          color: '#DDF2FF',
+          emissive: '#B6DFFF',
+          emissiveIntensity: 0.45,
+          roughness: 0.1,
+          seed: `${bp.id}-win`,
+        });
+        const winPane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.28), winPaneMat);
+        winPane.rotation.y = Math.PI / 2;
+        winPane.position.set(-W * 0.5 + 0.155, H * 0.52, -D * 0.12);
+        group.add(winPane);
       }
 
       // Structural ceiling beams

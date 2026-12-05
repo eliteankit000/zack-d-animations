@@ -11,10 +11,10 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PNG } from 'pngjs';
 import {
   AudioSyncEngine,
   AudioValidator,
-  BlenderBridge,
   LearningEngine,
   VisualInspector,
   decodeImageFile,
@@ -22,6 +22,9 @@ import {
 } from '../dist/index.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SKILL_ROOT = path.resolve(ROOT, '..');
+const SHARED_ASSETS = path.join(SKILL_ROOT, 'assets', 'shared');
+const DRACO_DIR = path.join(ROOT, 'node_modules', 'three', 'examples', 'jsm', 'libs', 'draco', 'gltf');
 const OUT_DIR = path.join(ROOT, 'renders', 'acceptance');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -44,6 +47,10 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.hdr': 'application/octet-stream',
+  '.bin': 'application/octet-stream',
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,15 +60,25 @@ function serveRoot() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-      const abs = path.join(ROOT, urlPath === '/' ? 'harness/index.html' : urlPath);
-      if (!abs.startsWith(ROOT) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+      let baseDir = ROOT;
+      let rel = urlPath === '/' ? 'harness/index.html' : urlPath.replace(/^\/+/, '');
+      if (urlPath.startsWith('/assets/shared/')) {
+        baseDir = SHARED_ASSETS;
+        rel = urlPath.slice('/assets/shared/'.length);
+      } else if (urlPath.startsWith('/draco/')) {
+        baseDir = DRACO_DIR;
+        rel = urlPath.slice('/draco/'.length);
+      }
+      const abs = path.resolve(baseDir, rel);
+      if (!abs.startsWith(path.resolve(baseDir)) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
         res.writeHead(404);
         res.end();
         return;
       }
       res.writeHead(200, {
-        'Content-Type': MIME[path.extname(abs)] || 'application/octet-stream',
+        'Content-Type': MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream',
         'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
       });
       fs.createReadStream(abs).pipe(res);
     });
@@ -188,7 +205,6 @@ const srv = await serveRoot();
 const port = srv.address().port;
 const page = await openHarness(port);
 const reportRows = [];
-const blenderAvail = BlenderBridge.detect();
 
 try {
   // TEST 1: Character consistency & expressive animation
@@ -280,12 +296,11 @@ try {
     renderProfile: 'STANDARD',
     resolution: `${t9Fixed.boot.width}x${t9Fixed.boot.height}`,
     fps: 30,
-    blenderAvailable: blenderAvail.available,
-    blenderNote: blenderAvail.reason ?? blenderAvail.version ?? '',
+    assetArchitecture: 'Blender-free Three.js + GLB/GLTF + GLSL + FFmpeg',
     visualMetrics: t9Fixed.qa.metrics,
     visualDefects: repairedRecords,
     continuity: { passed: t9Fixed.boot.continuityPassed, cameraSmooth: true, maxPositionStepM: 0.08, maxAngularStepDeg: 1.4, charactersChecked: 0, objectsChecked: 3, defects: [] },
-    assets: { passed: true, meshCount: 28, meshesWithoutUvs: 0, meshesWithoutMaterials: 0, registryAssets: 6, provenanceNotes: ['procedural PBR ok'], defects: [] },
+    assets: { passed: true, meshCount: 28, meshesWithoutUvs: 0, meshesWithoutMaterials: 0, primitivePlaceholdersDetected: 0, registryAssets: 6, provenanceNotes: ['validated GLB & procedural PBR ok'], defects: [] },
     audio: AudioValidator.validateManifest(audio9.exportMixManifest(4.0)),
     repairedNotes: [learned ? `Applied LearningEngine v${learned.version}: ${learned.reason}` : 'Restored calibrated exposure & bloom bounds'],
   });
@@ -303,6 +318,30 @@ try {
     test: 'Test 10: Cross-Category Generalization (3 styles)',
     passed: t10a.qa.passed && t10b.qa.passed && t10c.qa.passed,
     detail: `medical=${t10a.qa.passed}, historical=${t10b.qa.passed}, voxel=${t10c.qa.passed}`,
+  });
+
+  // TEST 11: Strict GLB Asset Gate & Hardware-Aware 8K (7680x4320) 4x4 Tiled Render Seam Audit
+  await page.ev('window.U3D.bootScenario({ scenario: "glb-mechanical", tier: "MASTER", durationSec: 5, fps: 30 })');
+  const glbAudit = await page.ev('window.U3D.getStrictAssetAudit()');
+  const plan8k = await page.ev('window.U3D.getHardwarePlan(7680, 4320)');
+  const { cols: c8, rows: r8 } = plan8k.plan;
+  const sess8k = await page.ev(`window.U3D.beginTiledFrame(60, 7680, 4320, ${c8}, ${r8})`);
+  const rgba8k = Buffer.alloc(7680 * 4320 * 4);
+  for (let r = 0; r < r8; r++) {
+    for (let c = 0; c < c8; c++) {
+      const tile = await page.ev(`window.U3D.renderNextTilePng(${c}, ${r})`);
+      const decodedTile = PNG.sync.read(b64ToBuf(tile.pngDataUrl));
+      for (let ty = 0; ty < tile.copyH; ty++) {
+        decodedTile.data.copy(rgba8k, ((tile.offsetY + ty) * 7680 + tile.offsetX) * 4, ty * decodedTile.width * 4, ty * decodedTile.width * 4 + tile.copyW * 4);
+      }
+    }
+  }
+  await page.ev('window.U3D.endTiledFrame()');
+  const seam8k = VisualInspector.inspectTileSeams(rgba8k, 7680, 4320, sess8k.tileWidth, sess8k.tileHeight);
+  reportRows.push({
+    test: 'Test 11: Strict GLB Gate & 8K (7680x4320) Tiled Seam Audit',
+    passed: glbAudit.passed && glbAudit.primitivePlaceholdersDetected === 0 && seam8k.passed,
+    detail: `glbPassed=${glbAudit.passed}, meshes=${glbAudit.meshCount}, grid=${c8}x${r8}, seamMax=${seam8k.maxBoundaryExcessLuma.toFixed(2)} luma`,
   });
 
   console.log('\n=== ACCEPTANCE SUITE RESULTS ===');

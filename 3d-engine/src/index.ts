@@ -4,7 +4,6 @@
  */
 
 export * from './browser.js';
-export * from '../blender/BlenderBridge.js';
 export * from './qa/VisualInspector.js';
 export * from './qa/ContinuityValidator.js';
 export * from './qa/AssetValidator.js';

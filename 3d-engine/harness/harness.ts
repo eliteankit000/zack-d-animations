@@ -1,17 +1,30 @@
 import {
+  AssetValidator,
   ContinuityValidator,
   createCharacterBlueprint,
+  createGLBAnatomyProduction,
+  createGLBHumanProduction,
+  createGLBInteriorProduction,
+  createGLBMechanicalProduction,
+  createGLBNatureProduction,
+  createHeroAssetTurnaround,
   createHistoricalWorld,
   createHumanStoryWorld,
   createMedicalWorld,
+  createMysteriousLetterThrillerProduction,
   createNatureWorld,
   createProductWorld,
   createScienceWorld,
   createStyleBible,
   createUniversalProduction,
+  planTiledRender,
+  probeWebGLHardware,
   RenderDirector,
+  TiledRenderer,
   WorldEngine,
+  type HardwareCapabilityProfile,
   type QualityTier,
+  type TilePlan,
   type WorldEngine as WorldEngineType,
 } from '../src/browser.js';
 import { EnvironmentDesigner } from '../src/environments/EnvironmentDesigner.js';
@@ -26,11 +39,45 @@ declare global {
         durationSec?: number;
         fps?: number;
         injectDefect?: boolean;
+        assetBaseUrl?: string;
+        dracoDecoderPath?: string;
+        assetRelPath?: string;
+        assetId?: string;
+        targetHeightM?: number;
+        rotateYRad?: number;
+        isCharacter?: boolean;
       }) => Promise<{ width: number; height: number; durationSec: number; fps: number; continuityPassed: boolean; clampReason?: string }>;
       evaluateAndCapturePng: (frame: number) => {
         pngDataUrl: string;
         focusDistanceM: number;
         camPos: [number, number, number];
+      };
+      evaluateAndCaptureJpeg: (frame: number, quality?: number) => {
+        dataUrl: string;
+        focusDistanceM: number;
+        camPos: [number, number, number];
+      };
+      getHardwarePlan: (targetWidth: number, targetHeight: number) => {
+        hardware: HardwareCapabilityProfile;
+        plan: TilePlan;
+      };
+      beginTiledFrame: (frame: number, fullWidth: number, fullHeight: number, cols: number, rows: number) => { tileWidth: number; tileHeight: number };
+      renderNextTilePng: (col: number, row: number) => {
+        pngDataUrl: string;
+        offsetX: number;
+        offsetY: number;
+        copyW: number;
+        copyH: number;
+      };
+      endTiledFrame: () => void;
+      getStrictAssetAudit: () => {
+        passed: boolean;
+        meshCount: number;
+        meshesWithoutUvs: number;
+        meshesWithoutMaterials: number;
+        primitivePlaceholdersDetected: number;
+        registryAssets: number;
+        defects: Array<{ category: string; severity: string; message: string }>;
       };
       getWorldDiagnostics: () => {
         characterCount: number;
@@ -44,6 +91,12 @@ declare global {
 }
 
 let activeDirector: RenderDirector | null = null;
+let activeTileSession: {
+  tileWidth: number;
+  tileHeight: number;
+  renderTile: (col: number, row: number) => { offsetX: number; offsetY: number; copyW: number; copyH: number };
+  dispose: () => void;
+} | null = null;
 const canvas = document.getElementById('gl-canvas') as HTMLCanvasElement;
 
 async function createVoxelStylizedWorld(durationSec = 6, fps = 30): Promise<WorldEngineType> {
@@ -104,18 +157,45 @@ window.U3D = {
   ready: true,
 
   async bootScenario(opts) {
-    if (activeDirector) {
-      activeDirector.dispose();
-      activeDirector.world.physics.dispose();
-      activeDirector = null;
-    }
+    this.dispose();
 
     const dur = opts.durationSec ?? 6;
     const fps = opts.fps ?? 30;
     const tier: QualityTier = opts.tier ?? 'STANDARD';
+    const assetBaseUrl = opts.assetBaseUrl ?? '/assets/shared';
+    const dracoDecoderPath = opts.dracoDecoderPath ?? '/draco/';
 
     let built;
     switch (opts.scenario) {
+      case 'glb-human':
+        built = await createGLBHumanProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
+        break;
+      case 'glb-anatomy':
+        built = await createGLBAnatomyProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
+        break;
+      case 'glb-mechanical':
+        built = await createGLBMechanicalProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
+        break;
+      case 'glb-nature':
+        built = await createGLBNatureProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
+        break;
+      case 'glb-interior':
+        built = await createGLBInteriorProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
+        break;
+      case 'thriller-mysterious-letter':
+        built = await createMysteriousLetterThrillerProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
+        break;
+      case 'asset-turnaround':
+        built = await createHeroAssetTurnaround({
+          relPath: opts.assetRelPath ?? 'anatomy/heart.glb',
+          assetId: opts.assetId ?? 'hero_asset',
+          targetHeightM: opts.targetHeightM,
+          rotateYRad: opts.rotateYRad,
+          isCharacter: opts.isCharacter,
+          assetBaseUrl,
+          dracoDecoderPath,
+        });
+        break;
       case 'human-consistent':
         built = await createHumanStoryWorld({ projectName: 'test1-human', durationSec: dur, fps, withZoneTransition: false, withHandoff: false });
         break;
@@ -164,6 +244,8 @@ window.U3D = {
       preserveDrawingBuffer: true,
       usePostProcessing: true,
     });
+    // Upgrade environment light map to full 2K OpenEXR/RGBE HDRI when hdriUrl is configured
+    await director.world.initGraphicsAsync(director.manager!.renderer);
 
     if (opts.injectDefect || opts.scenario === 'defect-injected') {
       director.world.lighting.keyLight.visible = false;
@@ -205,6 +287,68 @@ window.U3D = {
     };
   },
 
+  evaluateAndCaptureJpeg(frame: number, quality = 0.96) {
+    if (!activeDirector || !activeDirector.manager) throw new Error('No active scenario booted');
+    const res = activeDirector.evaluateAndRenderFrame(frame);
+    activeDirector.manager.renderer.getContext().finish();
+    return {
+      dataUrl: canvas.toDataURL('image/jpeg', quality),
+      focusDistanceM: res.focusDistanceM,
+      camPos: res.cameraPosition,
+    };
+  },
+
+  getHardwarePlan(targetWidth: number, targetHeight: number) {
+    if (!activeDirector || !activeDirector.manager) throw new Error('No active scenario booted');
+    const hardware = probeWebGLHardware(activeDirector.manager.renderer);
+    const plan = planTiledRender(targetWidth, targetHeight, hardware);
+    return { hardware, plan };
+  },
+
+  beginTiledFrame(frame: number, fullWidth: number, fullHeight: number, cols: number, rows: number) {
+    if (!activeDirector || !activeDirector.manager) throw new Error('No active scenario booted');
+    if (activeTileSession) {
+      activeTileSession.dispose();
+      activeTileSession = null;
+    }
+    const tiled = new TiledRenderer(activeDirector.manager.renderer, activeDirector.manager.profile.tier);
+    activeTileSession = tiled.openTileSession(activeDirector.world, frame, fullWidth, fullHeight, cols, rows);
+    return { tileWidth: activeTileSession.tileWidth, tileHeight: activeTileSession.tileHeight };
+  },
+
+  renderNextTilePng(col: number, row: number) {
+    if (!activeTileSession) throw new Error('No tiled session active');
+    const info = activeTileSession.renderTile(col, row);
+    return {
+      pngDataUrl: canvas.toDataURL('image/png'),
+      ...info,
+    };
+  },
+
+  endTiledFrame() {
+    if (activeTileSession) {
+      activeTileSession.dispose();
+      activeTileSession = null;
+    }
+    if (activeDirector && activeDirector.manager) {
+      activeDirector.manager.renderer.setSize(activeDirector.manager.width, activeDirector.manager.height, false);
+    }
+  },
+
+  getStrictAssetAudit() {
+    if (!activeDirector) throw new Error('No active scenario booted');
+    const res = AssetValidator.validateWorld(activeDirector.world);
+    return {
+      passed: res.passed,
+      meshCount: res.meshCount,
+      meshesWithoutUvs: res.meshesWithoutUvs,
+      meshesWithoutMaterials: res.meshesWithoutMaterials,
+      primitivePlaceholdersDetected: res.primitivePlaceholdersDetected,
+      registryAssets: res.registryAssets,
+      defects: res.defects.map((d) => ({ category: d.category, severity: d.severity, message: d.message })),
+    };
+  },
+
   getWorldDiagnostics() {
     if (!activeDirector || !activeDirector.manager) throw new Error('No active scenario booted');
     const gl = activeDirector.manager.renderer.getContext();
@@ -217,8 +361,11 @@ window.U3D = {
   },
 
   dispose() {
+    activeTileSession?.dispose();
+    activeTileSession = null;
     activeDirector?.dispose();
     activeDirector?.world.physics.dispose();
+    activeDirector?.world.dispose();
     activeDirector = null;
   },
 };

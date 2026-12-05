@@ -74,6 +74,8 @@ export function createGearGeometry(
   });
   geo.translate(0, 0, -thickness * 0.5);
   geo.computeVertexNormals();
+  geo.deleteAttribute('uv');
+  ensureBoxUVs(geo, 1 / Math.max(0.08, pitchRadius * 2));
   return geo;
 }
 
@@ -105,6 +107,8 @@ export function createBeveledBoxGeometry(
   });
   geo.translate(0, 0, -innerDepth * 0.5);
   geo.computeVertexNormals();
+  geo.deleteAttribute('uv');
+  ensureBoxUVs(geo, 1 / Math.max(0.15, Math.max(width, height, depth)));
   return geo;
 }
 

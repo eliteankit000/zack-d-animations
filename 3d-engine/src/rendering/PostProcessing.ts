@@ -24,6 +24,8 @@ export const CINEMATIC_GRADE_SHADER = {
     uVignette: { value: 0.14 },
     uGrainAmount: { value: 0.008 },
     uTime: { value: 0.0 },
+    uTileOffset: { value: new THREE.Vector2(0, 0) },
+    uTileScale: { value: new THREE.Vector2(1, 1) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -39,6 +41,8 @@ export const CINEMATIC_GRADE_SHADER = {
     uniform float uVignette;
     uniform float uGrainAmount;
     uniform float uTime;
+    uniform vec2 uTileOffset;
+    uniform vec2 uTileScale;
     varying vec2 vUv;
 
     float hash12(vec2 p, float t) {
@@ -50,6 +54,7 @@ export const CINEMATIC_GRADE_SHADER = {
     void main() {
       vec4 tex = texture2D(tDiffuse, vUv);
       vec3 col = tex.rgb;
+      vec2 fullUv = uTileOffset + vUv * uTileScale;
 
       // Gentle contrast pivot at mid-grey 0.5
       col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
@@ -58,13 +63,13 @@ export const CINEMATIC_GRADE_SHADER = {
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(luma), col, uSaturation);
 
-      // Subtle optical edge falloff (never crushed black corners)
-      vec2 d = vUv - vec2(0.5);
+      // Subtle optical edge falloff in full-frame UV coordinates (seamless across tiles)
+      vec2 d = fullUv - vec2(0.5);
       float vig = 1.0 - dot(d, d) * uVignette;
       col *= clamp(vig, 0.78, 1.0);
 
-      // Deterministic subtle film grain to prevent gradient banding
-      float n = (hash12(vUv * 1024.0, uTime) - 0.5) * uGrainAmount;
+      // Deterministic subtle film grain in full-frame coordinates to prevent tile seams or banding
+      float n = (hash12(fullUv * 1024.0, uTime) - 0.5) * uGrainAmount;
       col = clamp(col + n, 0.0, 1.0);
 
       gl_FragColor = vec4(col, tex.a);
@@ -82,6 +87,7 @@ export interface PostPipelineHandles {
   gradePass?: ShaderPass;
   updateFocus: (focusDistanceM: number, aperture: number, maxBlur: number) => void;
   updateTime: (timeSec: number) => void;
+  setTileViewport: (offsetX: number, offsetY: number, scaleX: number, scaleY: number) => void;
   setSize: (w: number, h: number) => void;
   dispose: () => void;
 }
@@ -173,6 +179,12 @@ export function createPostProcessingPipeline(
     },
     updateTime(timeSec: number) {
       if (gradePass) gradePass.uniforms.uTime.value = timeSec;
+    },
+    setTileViewport(offsetX: number, offsetY: number, scaleX: number, scaleY: number) {
+      if (gradePass) {
+        (gradePass.uniforms.uTileOffset.value as THREE.Vector2).set(offsetX, offsetY);
+        (gradePass.uniforms.uTileScale.value as THREE.Vector2).set(scaleX, scaleY);
+      }
     },
     setSize(w: number, h: number) {
       composer.setSize(w, h);

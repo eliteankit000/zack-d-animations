@@ -94,6 +94,12 @@ export class LightingDirector {
     }
   }
 
+  public async loadHDRIUrl(scene: THREE.Scene, renderer: THREE.WebGLRenderer, url: string, intensity = 0.78): Promise<void> {
+    const envMap = await this.hdriManager.loadFromUrl(renderer, url);
+    scene.environment = envMap;
+    scene.environmentIntensity = intensity;
+  }
+
   public addPracticalLight(color: string, intensity: number, position: [number, number, number], distance = 8): THREE.PointLight {
     const pt = new THREE.PointLight(color, intensity, distance, 2.0);
     pt.position.set(...position);

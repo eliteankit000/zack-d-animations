@@ -23,6 +23,8 @@ export interface ObjectInstance {
   parts: Map<string, THREE.Object3D>;
   gripPointLocal: THREE.Vector3;
   boundsLocal: THREE.Box3;
+  assetSource?: 'validated-glb' | 'specialized-parametric' | 'procedural-primitive-fallback';
+  mixer?: THREE.AnimationMixer;
   animate(timeSec: number, params?: Record<string, number>): void;
 }
 
@@ -33,12 +35,109 @@ export class ObjectDesigner {
     this.matEngine = matEngine;
   }
 
+  /** Wrap a validated GLB/GLTF scene into an ObjectInstance normalized to blueprint dimensions. */
+  public wrapGLB(
+    bp: ObjectBlueprint,
+    glbScene: THREE.Group,
+    options: {
+      clips?: THREE.AnimationClip[];
+      fitMode?: 'height' | 'maxDim' | 'none';
+      centerXZ?: boolean;
+      overrideMaterial?: THREE.Material;
+    } = {}
+  ): ObjectInstance {
+    const group = new THREE.Group();
+    group.name = `obj_${bp.id}`;
+    group.add(glbScene);
+
+    const parts = new Map<string, THREE.Object3D>();
+    glbScene.traverse((o) => {
+      if (o.name) parts.set(o.name, o);
+      if (o instanceof THREE.Mesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        if (options.overrideMaterial) {
+          o.material = options.overrideMaterial;
+        }
+      }
+    });
+
+    const fit = options.fitMode ?? 'height';
+    group.updateMatrixWorld(true);
+    const rawBox = new THREE.Box3().setFromObject(glbScene);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    if (fit === 'height' && rawSize.y > 1e-4) {
+      glbScene.scale.multiplyScalar(bp.dimensionsM[1] / rawSize.y);
+    } else if (fit === 'maxDim') {
+      const mRaw = Math.max(rawSize.x, rawSize.y, rawSize.z);
+      const mWant = Math.max(...bp.dimensionsM);
+      if (mRaw > 1e-4) glbScene.scale.multiplyScalar(mWant / mRaw);
+    }
+
+    group.updateMatrixWorld(true);
+    const scaledBox = new THREE.Box3().setFromObject(glbScene);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    if (options.centerXZ !== false) {
+      glbScene.position.x -= center.x;
+      glbScene.position.z -= center.z;
+    }
+    if (Number.isFinite(scaledBox.min.y)) {
+      glbScene.position.y -= scaledBox.min.y;
+    }
+
+    group.position.set(...bp.initialTransform.position);
+    group.rotation.set(...bp.initialTransform.rotationEuler);
+    group.scale.set(...bp.initialTransform.scale);
+    group.updateMatrixWorld(true);
+
+    group.userData.assetSource = 'validated-glb';
+    group.userData.isPrimitivePlaceholder = false;
+
+    const clips = options.clips ?? [];
+    const mixer = clips.length > 0 ? new THREE.AnimationMixer(glbScene) : undefined;
+    const action = mixer && clips[0] ? mixer.clipAction(clips[0]) : undefined;
+    if (action) action.play();
+
+    const boundsLocal = new THREE.Box3().setFromObject(group);
+    return {
+      id: bp.id,
+      blueprint: bp,
+      group,
+      parts,
+      gripPointLocal: new THREE.Vector3(0, bp.dimensionsM[1] * 0.5, 0),
+      boundsLocal,
+      assetSource: 'validated-glb',
+      mixer,
+      animate(t: number, params = {}) {
+        if (mixer && action) {
+          const dur = Math.max(0.05, action.getClip().duration);
+          const speed = params.speed ?? 1.0;
+          mixer.setTime(((t * speed) % dur + dur) % dur);
+        }
+        if (params.beatHz || params.bpm) {
+          const bpm = params.bpm ?? (params.beatHz ?? 1.2) * 60;
+          const period = 60 / bpm;
+          const ph = ((t % period) + period) % period;
+          const systole = Math.exp(-Math.pow((ph - 0.16) / 0.08, 2));
+          const diastole = Math.exp(-Math.pow((ph - 0.34) / 0.11, 2)) * 0.45;
+          const beat = systole + diastole;
+          glbScene.scale.setScalar((1 + 0.055 * beat) * (glbScene.userData.baseScale ?? 1));
+          if (!glbScene.userData.baseScale) glbScene.userData.baseScale = glbScene.scale.x / (1 + 0.055 * beat);
+        }
+        if (params.spinSpeed) {
+          glbScene.rotation.y = t * params.spinSpeed;
+        }
+      },
+    };
+  }
+
   public build(bp: ObjectBlueprint): ObjectInstance {
     const group = new THREE.Group();
     group.name = `obj_${bp.id}`;
     const parts = new Map<string, THREE.Object3D>();
     let gripPointLocal = new THREE.Vector3(0, bp.dimensionsM[1] * 0.5, 0);
     let animateFn: (timeSec: number, params?: Record<string, number>) => void = () => {};
+    let sourceKind: 'specialized-parametric' | 'procedural-primitive-fallback' = 'specialized-parametric';
 
     if (bp.geometryType === 'parametric-machine') {
       animateFn = this.buildMechanicalAssembly(bp, group, parts);
@@ -48,22 +147,27 @@ export class ObjectDesigner {
       gripPointLocal = this.buildVessel(bp, group, parts);
     } else if (bp.geometryType === 'procedural-tree') {
       this.buildTree(bp, group, parts);
+      sourceKind = 'procedural-primitive-fallback';
     } else if (bp.geometryType === 'procedural-rock') {
       this.buildRock(bp, group, parts);
     } else if (bp.geometryType === 'scientific-organ') {
       animateFn = this.buildBiologicalOrgan(bp, group, parts);
+      sourceKind = 'procedural-primitive-fallback';
     } else if (bp.geometryType === 'scientific-molecule') {
       animateFn = this.buildMolecule(bp, group, parts);
     } else if (bp.geometryType === 'architectural-module') {
       animateFn = this.buildArchitecturalDoorway(bp, group, parts);
     } else {
       gripPointLocal = this.buildCompositeProp(bp, group, parts);
+      sourceKind = 'procedural-primitive-fallback';
     }
 
     group.position.set(...bp.initialTransform.position);
     group.rotation.set(...bp.initialTransform.rotationEuler);
     group.scale.set(...bp.initialTransform.scale);
     group.updateMatrixWorld(true);
+    group.userData.assetSource = sourceKind;
+    group.userData.isPrimitivePlaceholder = sourceKind === 'procedural-primitive-fallback';
 
     const boundsLocal = new THREE.Box3().setFromObject(group);
     return {
@@ -73,6 +177,7 @@ export class ObjectDesigner {
       parts,
       gripPointLocal,
       boundsLocal,
+      assetSource: sourceKind,
       animate: animateFn,
     };
   }

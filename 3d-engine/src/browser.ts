@@ -8,6 +8,7 @@ export * from './core/DeterministicRuntime.js';
 export * from './core/TimelineEngine.js';
 export * from './core/IdentityManager.js';
 export * from './core/AssetRegistry.js';
+export * from './core/GLBAssetLoader.js';
 export * from './core/StyleBible.js';
 export * from './core/WorldEngine.js';
 
@@ -59,6 +60,8 @@ export * from './audio/AudioSyncEngine.js';
 
 export * from './rendering/QualityProfiles.js';
 export * from './rendering/PostProcessing.js';
+export * from './rendering/HardwareProfiler.js';
+export * from './rendering/TiledRenderer.js';
 export * from './rendering/RenderManager.js';
 export * from './rendering/RenderDirector.js';
 
@@ -69,4 +72,7 @@ export * from './adapters/ScienceAdapter.js';
 export * from './adapters/HistoricalAdapter.js';
 export * from './adapters/ProductAdapter.js';
 export * from './adapters/UniversalAdapter.js';
+export * from './productions/GLBTestProductions.js';
+export * from './productions/MysteriousLetterThriller.js';
 export * from './qa/ContinuityValidator.js';
+export * from './qa/AssetValidator.js';

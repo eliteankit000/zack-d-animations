@@ -327,4 +327,98 @@ export class VisualInspector {
     const passed = !defects.some((d) => d.severity === 'critical' || d.severity === 'major');
     return { metrics, defects, passed };
   }
+
+  /**
+   * Inspects stitched tiled-render RGBA buffers along interior tile boundaries for luminance or color seams
+   * caused by camera-frustum misalignment, post-processing resets, or lighting divergence across tiles.
+   */
+  public static inspectTileSeams(
+    rgba: Uint8Array | Uint8ClampedArray,
+    width: number,
+    height: number,
+    tileW: number,
+    tileH: number
+  ): {
+    passed: boolean;
+    boundariesChecked: number;
+    meanBoundaryExcessLuma: number;
+    maxBoundaryExcessLuma: number;
+    worstBoundaryType: 'vertical' | 'horizontal' | 'none';
+    worstBoundaryIndex: number;
+    details: string;
+  } {
+    const luma = (x: number, y: number): number => {
+      const idx = (y * width + x) * 4;
+      return 0.2126 * rgba[idx] + 0.7152 * rgba[idx + 1] + 0.0722 * rgba[idx + 2];
+    };
+
+    let boundariesChecked = 0;
+    let sumExcess = 0;
+    let maxExcess = 0;
+    let worstBoundaryType: 'vertical' | 'horizontal' | 'none' = 'none';
+    let worstBoundaryIndex = -1;
+
+    // Vertical seams at x = tileW, 2*tileW, ...
+    for (let bx = tileW; bx < width; bx += tileW) {
+      if (bx < 2 || bx + 1 >= width) continue;
+      boundariesChecked++;
+      let colExcess = 0;
+      let count = 0;
+      const step = Math.max(1, Math.floor(height / 256));
+      for (let y = 0; y < height; y += step) {
+        const cross = Math.abs(luma(bx, y) - luma(bx - 1, y));
+        const leftGrad = Math.abs(luma(bx - 1, y) - luma(bx - 2, y));
+        const rightGrad = Math.abs(luma(bx + 1, y) - luma(bx, y));
+        colExcess += Math.max(0, cross - Math.max(leftGrad, rightGrad));
+        count++;
+      }
+      const meanColExcess = colExcess / Math.max(1, count);
+      sumExcess += meanColExcess;
+      if (meanColExcess > maxExcess) {
+        maxExcess = meanColExcess;
+        worstBoundaryType = 'vertical';
+        worstBoundaryIndex = bx;
+      }
+    }
+
+    // Horizontal seams at y = tileH, 2*tileH, ...
+    for (let by = tileH; by < height; by += tileH) {
+      if (by < 2 || by + 1 >= height) continue;
+      boundariesChecked++;
+      let rowExcess = 0;
+      let count = 0;
+      const step = Math.max(1, Math.floor(width / 256));
+      for (let x = 0; x < width; x += step) {
+        const cross = Math.abs(luma(x, by) - luma(x, by - 1));
+        const topGrad = Math.abs(luma(x, by - 1) - luma(x, by - 2));
+        const botGrad = Math.abs(luma(x, by + 1) - luma(x, by));
+        rowExcess += Math.max(0, cross - Math.max(topGrad, botGrad));
+        count++;
+      }
+      const meanRowExcess = rowExcess / Math.max(1, count);
+      sumExcess += meanRowExcess;
+      if (meanRowExcess > maxExcess) {
+        maxExcess = meanRowExcess;
+        worstBoundaryType = 'horizontal';
+        worstBoundaryIndex = by;
+      }
+    }
+
+    const meanBoundaryExcessLuma = boundariesChecked > 0 ? sumExcess / boundariesChecked : 0;
+    const passed = maxExcess <= 2.5 && meanBoundaryExcessLuma <= 1.5;
+    const details =
+      boundariesChecked === 0
+        ? 'Single-tile frame (no internal tile seams).'
+        : `Checked ${boundariesChecked} boundaries: meanExcess=${meanBoundaryExcessLuma.toFixed(2)} luma, maxExcess=${maxExcess.toFixed(2)} luma at ${worstBoundaryType}@${worstBoundaryIndex}`;
+
+    return {
+      passed,
+      boundariesChecked,
+      meanBoundaryExcessLuma,
+      maxBoundaryExcessLuma: maxExcess,
+      worstBoundaryType,
+      worstBoundaryIndex,
+      details,
+    };
+  }
 }

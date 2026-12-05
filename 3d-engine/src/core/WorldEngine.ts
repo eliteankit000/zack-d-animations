@@ -26,6 +26,7 @@ import { ObjectRegistry } from '../objects/ObjectRegistry.js';
 import { PhysicsEngine } from '../physics/PhysicsEngine.js';
 import { AssetRegistry } from './AssetRegistry.js';
 import { DeterministicRuntime } from './DeterministicRuntime.js';
+import { GLBAssetLoader } from './GLBAssetLoader.js';
 import { IdentityManager } from './IdentityManager.js';
 import { createStyleBible, type StyleBible } from './StyleBible.js';
 import { TimelineEngine } from './TimelineEngine.js';
@@ -37,6 +38,7 @@ export interface WorldEngineConfig {
   masterSeed?: string | number;
   style?: StyleBible;
   hdriPreset?: HDRIPresetKind;
+  hdriUrl?: string;
 }
 
 export class WorldEngine {
@@ -46,6 +48,7 @@ export class WorldEngine {
   public readonly timeline: TimelineEngine;
   public readonly identities = new IdentityManager();
   public readonly assets = new AssetRegistry();
+  public readonly glbLoader = new GLBAssetLoader();
   public readonly style: StyleBible;
   public readonly materials = new MaterialRegistry(new PBRMaterialEngine());
   public readonly matEngine = new PBRMaterialEngine();
@@ -64,6 +67,7 @@ export class WorldEngine {
   public readonly characters = new Map<string, RiggedCharacterInstance>();
   public readonly objects = new Map<string, ObjectInstance>();
   public readonly hdriPreset: HDRIPresetKind;
+  public readonly hdriUrl?: string;
   private lightingInitialized = false;
 
   constructor(cfg: WorldEngineConfig) {
@@ -71,13 +75,13 @@ export class WorldEngine {
     this.runtime = new DeterministicRuntime(cfg.masterSeed ?? this.projectName);
     this.style = cfg.style ?? createStyleBible('hyperrealistic-cinematic', { title: this.projectName });
     this.timeline = new TimelineEngine(cfg.durationSec, cfg.fps ?? 30);
-    this.assets.registerBuiltInZackdAssets();
     this.characterRegistry = new CharacterRegistry(this.identities);
     this.objectRegistry = new ObjectRegistry(this.identities);
     this.characterDesigner = new CharacterDesigner(this.matEngine);
     this.objectDesigner = new ObjectDesigner(this.matEngine);
     this.worldBuilder = new WorldBuilder(this.matEngine);
     this.hdriPreset = cfg.hdriPreset ?? 'daylight-outdoor';
+    this.hdriUrl = cfg.hdriUrl;
 
     const aspect =
       this.style.aspectRatio === '9:16'
@@ -103,26 +107,49 @@ export class WorldEngine {
     this.environmentRegistry.addConnection(conn);
   }
 
-  public addCharacter(bp: CharacterIdentityBlueprint, gltfScene?: THREE.Group): RiggedCharacterInstance {
+  public addCharacter(
+    bp: CharacterIdentityBlueprint,
+    gltfScene?: THREE.Group,
+    gltfOptions?: { isTposeGlb?: boolean; clips?: THREE.AnimationClip[]; normalizeHeight?: boolean; rotateYRad?: number }
+  ): RiggedCharacterInstance {
     this.characterRegistry.register(bp, this.projectName);
     const existing = this.characters.get(bp.id);
     if (existing) return existing;
 
-    const inst = gltfScene ? this.characterDesigner.wrapGLTF(bp, gltfScene) : this.characterDesigner.build(bp);
+    const inst = gltfScene
+      ? this.characterDesigner.wrapGLTF(bp, gltfScene, gltfOptions)
+      : this.characterDesigner.build(bp);
     this.characters.set(bp.id, inst);
     this.scene.add(inst.group);
     return inst;
   }
 
-  public addObject(bp: ObjectBlueprint): ObjectInstance {
+  public addObject(
+    bp: ObjectBlueprint,
+    glbScene?: THREE.Group,
+    glbOptions?: { clips?: THREE.AnimationClip[]; fitMode?: 'height' | 'maxDim' | 'none'; centerXZ?: boolean; overrideMaterial?: THREE.Material }
+  ): ObjectInstance {
     this.objectRegistry.register(bp, this.projectName);
     const existing = this.objects.get(bp.id);
     if (existing) return existing;
 
-    const inst = this.objectDesigner.build(bp);
+    const inst = glbScene
+      ? this.objectDesigner.wrapGLB(bp, glbScene, glbOptions)
+      : this.objectDesigner.build(bp);
     this.objects.set(bp.id, inst);
     this.scene.add(inst.group);
     return inst;
+  }
+
+  public async initGraphicsAsync(renderer: THREE.WebGLRenderer): Promise<void> {
+    this.initGraphics(renderer);
+    if (this.hdriUrl) {
+      try {
+        await this.lighting.loadHDRIUrl(this.scene, renderer, this.hdriUrl);
+      } catch (err) {
+        console.warn(`HDRI URL load failed (${this.hdriUrl}), keeping procedural IBL:`, err);
+      }
+    }
   }
 
   public initGraphics(renderer: THREE.WebGLRenderer): void {
@@ -188,5 +215,28 @@ export class WorldEngine {
   public evaluateFrame(frame: number, renderer?: THREE.WebGLRenderer) {
     const t = this.timeline.timeAtFrame(frame);
     return this.evaluateAt(t, renderer);
+  }
+
+  /** Free GPU geometries, materials, textures, and Rapier simulation memory cleanly. */
+  public dispose(): void {
+    this.scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry?.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          const std = m as THREE.MeshStandardMaterial;
+          std.map?.dispose();
+          std.normalMap?.dispose();
+          std.roughnessMap?.dispose();
+          std.metalnessMap?.dispose();
+          std.aoMap?.dispose();
+          m.dispose();
+        }
+      }
+    });
+    this.matEngine.getTextureEngine().disposeAll();
+    this.glbLoader.dispose();
+    this.physics.dispose();
   }
 }

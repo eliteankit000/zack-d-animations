@@ -50,7 +50,41 @@ describe('Core Determinism, Identities, Assets & StyleBible', () => {
     expect(ids.get('hero_maya')?.name).toBe('Maya');
 
     const reg = new AssetRegistry();
-    reg.registerBuiltInZackdAssets();
+    reg.registerVerifiedManifest([
+      {
+        id: 'human_soldier',
+        dir: 'models',
+        category: 'character-model',
+        file: 'Soldier.glb',
+        relativePath: 'models/Soldier.glb',
+        fileSize: 1200000,
+        sha256: 'abc123',
+        totalTriangles: 11376,
+        hasUVs: true,
+        hasNormals: true,
+        materialCount: 1,
+        skinCount: 1,
+        jointCount: 51,
+        animationNames: ['Idle', 'Walk', 'Run'],
+        license: 'MIT (Three.js Examples)',
+        tags: ['human', 'soldier'],
+      },
+    ]);
+    const reuseRoute = reg.route({
+      desiredId: 'human_soldier',
+      category: 'character-model',
+      subjectName: 'Soldier',
+      styleName: 'photorealistic',
+    });
+    expect(reuseRoute.strategy).toBe('reuse-approved');
+
+    const tagRoute = reg.route({
+      category: 'character-model',
+      subjectName: 'Realistic human Soldier hero',
+      styleName: 'photorealistic',
+    });
+    expect(tagRoute.strategy).toBe('validated-glb');
+
     const missingRoute = reg.route({
       desiredId: 'nonexistent_custom_model',
       category: 'character-model',
