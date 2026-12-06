@@ -4,6 +4,7 @@
  * object articulation, environment motion, and deterministic physics evaluation.
  */
 
+import { AudioSyncEngine } from '../audio/AudioSyncEngine.js';
 import { CharacterAnimator, type CharacterAnimationFrame } from '../characters/CharacterAnimator.js';
 import type { RiggedCharacterInstance } from '../characters/CharacterDesigner.js';
 import type { TimelineEngine } from '../core/TimelineEngine.js';
@@ -19,6 +20,11 @@ export class AnimationDirector {
   private readonly charEvaluators = new Map<string, { char: RiggedCharacterInstance; evalFn: CharacterFrameEvaluator }>();
   private readonly objEvaluators = new Map<string, { obj: ObjectInstance; evalFn: ObjectParamEvaluator }>();
   private customEvaluators: Array<(timeSec: number, timeline: TimelineEngine) => void> = [];
+  private audioSync?: AudioSyncEngine;
+
+  public setAudioSync(audio: AudioSyncEngine): void {
+    this.audioSync = audio;
+  }
 
   public bindCharacter(char: RiggedCharacterInstance, evalFn: CharacterFrameEvaluator): void {
     this.motion.claimOwnership(char.id, 'character-animator');
@@ -49,11 +55,16 @@ export class AnimationDirector {
       obj.animate(timeSec, params);
     }
 
-    // 4. Character locomotion, IK, expressions, and automatic word-level lip-sync
+    // 4. Character locomotion, IK, expressions, and speaker-aware word-level lip-sync
     const lip = timeline.lipSyncAt(timeSec);
+    const activeSpeakerId = this.audioSync?.activeSpeakerAt(timeSec);
     for (const { char, evalFn } of this.charEvaluators.values()) {
       const frame = evalFn(timeSec, timeline);
-      if (char.blueprint.voiceAssociation && !frame.expression?.lipSync) {
+      const shouldLipSync =
+        char.blueprint.voiceAssociation &&
+        !frame.expression?.lipSync &&
+        (!activeSpeakerId || activeSpeakerId === char.id || activeSpeakerId === 'narrator');
+      if (shouldLipSync) {
         frame.expression = {
           emotions: { [char.blueprint.personalityProfile.defaultExpression]: 1 },
           ...(frame.expression ?? {}),

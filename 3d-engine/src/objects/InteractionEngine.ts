@@ -106,8 +106,10 @@ export class InteractionEngine {
         giver.rig.curlFingers('R', 0.85);
       }
       const handPos = giver.rig.getSocketWorldPosition('handR', new THREE.Vector3());
-      object.group.position.copy(handPos).sub(object.gripPointLocal);
-      object.group.rotation.set(0, giver.group.rotation.y, 0);
+      const giverQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, giver.group.rotation.y, 0));
+      const rotatedGrip = object.gripPointLocal.clone().applyQuaternion(giverQuat);
+      object.group.position.copy(handPos).sub(rotatedGrip);
+      object.group.quaternion.copy(giverQuat);
       object.group.updateMatrixWorld(true);
 
       const prepK = cubicInOut(clamp((timeSec - (handoffTime - 0.8)) / 0.8));
@@ -129,8 +131,10 @@ export class InteractionEngine {
       receiver.rig.curlFingers('L', 0.85);
     }
     const handPosL = receiver.rig.getSocketWorldPosition('handL', new THREE.Vector3());
-    object.group.position.copy(handPosL).sub(object.gripPointLocal);
-    object.group.rotation.set(0, receiver.group.rotation.y, 0);
+    const recQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, receiver.group.rotation.y, 0));
+    const rotatedGripL = object.gripPointLocal.clone().applyQuaternion(recQuat);
+    object.group.position.copy(handPosL).sub(rotatedGripL);
+    object.group.quaternion.copy(recQuat);
     object.group.updateMatrixWorld(true);
 
     const relaxK = cubicInOut(clamp((timeSec - handoffTime) / 0.7));

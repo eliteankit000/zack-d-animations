@@ -120,11 +120,11 @@ export class TextureEngine {
         if (opts.kind === 'skin') {
           const macro = fbm2D(u * 6, v * 6, 3, 2.0, 0.5, seed);
           const pores = Math.pow(Math.max(0, 1 - Math.abs(fbm2D(u * 48, v * 48, 2, 2.1, 0.5, seed + 19))), 3);
-          const microWrinkle = Math.sin(u * 90 + macro * 6) * Math.sin(v * 70 + macro * 5) * 0.15;
-          hVal = 0.55 + macro * 0.12 - pores * 0.25 + microWrinkle;
-          rVal = clamp(0.42 + macro * 0.12 + pores * 0.18 - Math.max(0, microWrinkle) * 0.1, 0.22, 0.82);
-          aoVal = clamp(1.0 - pores * 0.28, 0.6, 1.0);
-          mixC = clamp(0.35 + macro * 0.4 - pores * 0.2, 0, 1);
+          const microSkin = fbm2D(u * 96, v * 96, 2, 2.1, 0.5, seed + 41) * 0.14;
+          hVal = 0.55 + macro * 0.12 - pores * 0.25 + microSkin;
+          rVal = clamp(0.56 + macro * 0.12 + pores * 0.14 - Math.max(0, microSkin) * 0.08, 0.42, 0.84);
+          aoVal = clamp(1.0 - pores * 0.22, 0.65, 1.0);
+          mixC = clamp(0.32 + macro * 0.36 - pores * 0.15, 0, 1);
         } else if (opts.kind === 'metal-brushed' || opts.kind === 'metal-scratched') {
           const streak = fbm2D(u * 4, v * 85, 3, 2.0, 0.5, seed);
           const micro = fbm2D(u * 32, v * 32, 2, 2.0, 0.5, seed + 31);
@@ -172,14 +172,14 @@ export class TextureEngine {
           aoVal = clamp(0.95 - crack * 0.55 + coarse * 0.1, 0.35, 1.0);
           mixC = clamp(0.45 + coarse * 0.45 + crack * 0.3, 0, 1);
         } else if (opts.kind === 'fabric-weave') {
-          const wx = Math.sin(u * 120 * Math.PI);
-          const wy = Math.sin(v * 120 * Math.PI);
-          const weave = ((Math.floor(u * 60) + Math.floor(v * 60)) % 2 === 0 ? wx : wy) * 0.5 + 0.5;
+          const threadA = fbm2D(u * 72, v * 12, 2, 2.0, 0.5, seed + 11);
+          const threadB = fbm2D(u * 12, v * 72, 2, 2.0, 0.5, seed + 29);
+          const weave = clamp(0.5 + (threadA * 0.5 + threadB * 0.5) * 0.45, 0, 1);
           const fold = fbm2D(u * 5, v * 5, 3, 2.0, 0.5, seed);
-          hVal = 0.4 + weave * 0.35 + fold * 0.15;
-          rVal = clamp(0.75 + (1 - weave) * 0.18 + fold * 0.06, 0.5, 0.96);
-          aoVal = clamp(0.72 + weave * 0.28, 0.55, 1.0);
-          mixC = clamp(weave * 0.4 + (fold * 0.5 + 0.5) * 0.4, 0, 1);
+          hVal = 0.42 + weave * 0.32 + fold * 0.16;
+          rVal = clamp(0.84 + (1 - weave) * 0.12 + fold * 0.04, 0.72, 0.98);
+          aoVal = clamp(0.76 + weave * 0.24, 0.62, 1.0);
+          mixC = clamp(weave * 0.35 + (fold * 0.5 + 0.5) * 0.35, 0, 1);
         } else if (opts.kind === 'terrain-forest') {
           const soil = fbm2D(u * 8, v * 8, 4, 2.1, 0.55, seed);
           const moss = Math.max(0, fbm2D(u * 16, v * 16, 3, 2.0, 0.5, seed + 109));
@@ -222,9 +222,10 @@ export class TextureEngine {
         }
 
         heightF[idx] = clamp(hVal, 0, 1);
-        const r = Math.round(clamp(lerp(c1.r, c2.r, mixC), 0, 1) * 255);
-        const g = Math.round(clamp(lerp(c1.g, c2.g, mixC), 0, 1) * 255);
-        const b = Math.round(clamp(lerp(c1.b, c2.b, mixC), 0, 1) * 255);
+        const blendedSrgb = c1.clone().lerp(c2, clamp(mixC, 0, 1)).convertLinearToSRGB();
+        const r = Math.round(clamp(blendedSrgb.r, 0, 1) * 255);
+        const g = Math.round(clamp(blendedSrgb.g, 0, 1) * 255);
+        const b = Math.round(clamp(blendedSrgb.b, 0, 1) * 255);
 
         const o = idx * 4;
         albedoB[o] = r;

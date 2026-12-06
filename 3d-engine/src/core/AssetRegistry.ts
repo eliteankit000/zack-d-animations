@@ -177,7 +177,7 @@ export class AssetRegistry {
           rigType: rec.skinCount && rec.skinCount > 0 ? 'gltf-skinned' : undefined,
         },
         createdAt: now,
-        notes: `${rec.totalTriangles ?? 0} tris, UVs=${rec.hasUVs ?? true}, SHA256=${rec.sha256.slice(0, 12)}`,
+        notes: `${rec.totalTriangles ?? 0} tris, UVs=${rec.hasUVs ?? true}, SHA256=${(rec.sha256 ?? 'unverified').slice(0, 12)}`,
       });
     }
   }

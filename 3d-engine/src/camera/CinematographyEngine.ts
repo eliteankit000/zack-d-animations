@@ -81,7 +81,7 @@ export class CinematographyEngine {
     ];
   }
 
-  /** Push camera smoothly out of terrain/obstacles so it never clips geometry. */
+  /** Push camera smoothly out of terrain/obstacles and avoid line-of-sight wall occlusion. */
   public static avoidCollisions(
     camPos: THREE.Vector3,
     lookAt: THREE.Vector3,
@@ -96,18 +96,41 @@ export class CinematographyEngine {
         out.y = groundY + clearanceM;
       }
     }
+
     const expanded = new THREE.Box3();
     for (const obs of obstacles) {
       expanded.copy(obs.bounds).expandByScalar(clearanceM);
+      // 1. If camera lies inside an obstacle box, push outward along the shortest box face normal
       if (expanded.containsPoint(out)) {
-        // Push gently toward lookAt or upward out of obstacle bounds
-        const dir = lookAt.clone().sub(out);
-        if (dir.lengthSq() > 1e-4) {
-          dir.normalize();
-          out.addScaledVector(dir, clearanceM * 1.1);
-        }
-        if (expanded.containsPoint(out)) {
-          out.y = expanded.max.y + clearanceM * 0.2;
+        const dxMin = Math.abs(out.x - expanded.min.x);
+        const dxMax = Math.abs(expanded.max.x - out.x);
+        const dyMin = Math.abs(out.y - expanded.min.y);
+        const dyMax = Math.abs(expanded.max.y - out.y);
+        const dzMin = Math.abs(out.z - expanded.min.z);
+        const dzMax = Math.abs(expanded.max.z - out.z);
+        const minPen = Math.min(dxMin, dxMax, dyMin, dyMax, dzMin, dzMax);
+        if (minPen === dxMin) out.x = expanded.min.x;
+        else if (minPen === dxMax) out.x = expanded.max.x;
+        else if (minPen === dzMin) out.z = expanded.min.z;
+        else if (minPen === dzMax) out.z = expanded.max.z;
+        else if (minPen === dyMax) out.y = expanded.max.y;
+        else out.y = expanded.min.y;
+      }
+
+      // 2. Ray-box occlusion test along segment (lookAt -> out): keep camera inside unobstructed side of walls
+      const segVec = out.clone().sub(lookAt);
+      const segLen = segVec.length();
+      if (segLen > 0.35 && !expanded.containsPoint(lookAt)) {
+        const rayDir = segVec.clone().divideScalar(segLen);
+        const ray = new THREE.Ray(lookAt, rayDir);
+        const hit = ray.intersectBox(obs.bounds, new THREE.Vector3());
+        if (hit) {
+          const hitDist = lookAt.distanceTo(hit);
+          // Only pull in front of large structural occluders (> 1.4m tall) between lookAt and camera
+          const boxSize = obs.bounds.getSize(new THREE.Vector3());
+          if (boxSize.y >= 1.4 && hitDist > 0.35 && hitDist < segLen - 0.05) {
+            out.copy(lookAt).addScaledVector(rayDir, Math.max(0.35, hitDist - clearanceM));
+          }
         }
       }
     }

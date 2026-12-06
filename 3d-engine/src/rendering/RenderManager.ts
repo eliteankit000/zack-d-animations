@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { ColorManager } from '../lighting/ColorManager.js';
 import type { WorldEngine } from '../core/WorldEngine.js';
 import { createPostProcessingPipeline, type PostPipelineHandles } from './PostProcessing.js';
 import {
@@ -63,6 +64,7 @@ export class RenderManager {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = true;
+    ColorManager.configureRenderer(this.renderer, world.style);
 
     world.initGraphics(this.renderer);
     world.cameraDirector.camera.aspect = this.width / Math.max(1, this.height);

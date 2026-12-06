@@ -28,6 +28,10 @@ export class FocusController {
     this.keys.sort((a, b) => a.time - b.time);
   }
 
+  public getKeyframes(): FocusTargetKeyframe[] {
+    return this.keys;
+  }
+
   public evaluateAt(
     timeSec: number,
     camPos: THREE.Vector3,

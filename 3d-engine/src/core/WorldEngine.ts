@@ -12,6 +12,8 @@ import { CameraDirector } from '../camera/CameraDirector.js';
 import { CharacterDesigner, type RiggedCharacterInstance } from '../characters/CharacterDesigner.js';
 import type { CharacterIdentityBlueprint } from '../characters/CharacterIdentity.js';
 import { CharacterRegistry } from '../characters/CharacterRegistry.js';
+import { AudioSyncEngine } from '../audio/AudioSyncEngine.js';
+import { EnvironmentAnimationController } from '../environments/EnvironmentAnimationController.js';
 import { AtmosphereEngine } from '../environments/AtmosphereEngine.js';
 import { type EnvironmentBlueprint, type EnvironmentZoneConnection } from '../environments/EnvironmentDesigner.js';
 import { EnvironmentRegistry, type BuiltEnvironmentZone } from '../environments/EnvironmentRegistry.js';
@@ -59,6 +61,8 @@ export class WorldEngine {
   public readonly objectDesigner: ObjectDesigner;
   public readonly worldBuilder: WorldBuilder;
   public readonly atmosphere = new AtmosphereEngine();
+  public readonly environmentAnim = new EnvironmentAnimationController(this.atmosphere);
+  public readonly audioSync = new AudioSyncEngine();
   public readonly lighting = new LightingDirector();
   public readonly cameraDirector: CameraDirector;
   public readonly animationDirector = new AnimationDirector();
@@ -92,6 +96,7 @@ export class WorldEngine {
             ? 2.39
             : 16 / 9;
     this.cameraDirector = new CameraDirector(40, aspect);
+    this.animationDirector.setAudioSync(this.audioSync);
     this.scene.background = new THREE.Color(this.style.colorPalette.background);
   }
 
@@ -160,6 +165,7 @@ export class WorldEngine {
     }
     this.lighting.installIntoScene(this.scene, renderer, this.style, this.hdriPreset);
     this.atmosphere.installIntoScene(this.scene);
+    this.environmentAnim.installIntoScene(this.scene);
     this.lightingInitialized = true;
   }
 
@@ -198,8 +204,8 @@ export class WorldEngine {
       },
     });
 
-    // Update atmosphere & lighting aligned to active focal point
-    this.atmosphere.update(t, camSample.position);
+    // Update living environment (background characters, weather/splashes, steam, traffic, atmosphere)
+    this.environmentAnim.evaluateAt(t, camSample.position);
     if (this.lightingInitialized) {
       this.lighting.evaluateState({}, camSample.lookAt, this.scene, renderer);
     }

@@ -15,16 +15,18 @@ $VenvPy = Join-Path (Split-Path $PSScriptRoot -Parent) ".venv-audio\Scripts\pyth
 $Py = if (Test-Path $VenvPy) { $VenvPy } else { "python" }
 $EngineRoot = Join-Path (Split-Path $PSScriptRoot -Parent) "3d-engine"
 
+$ProfileArg = if ($PSBoundParameters.ContainsKey('Profile')) { "--profile=$Profile" } else { "" }
+
 Push-Location $Project
 try {
   switch ($Step) {
-    'check' { node tools/capture.mjs check "--profile=$Profile" }
-    'sheet' { node tools/capture.mjs sheet review/sheet.jpg 0.5 10 "--profile=$Profile" }
-    'frames' { node tools/capture.mjs frames review/f $Times "--profile=$Profile" }
+    'check' { if ($ProfileArg) { node tools/capture.mjs check $ProfileArg } else { node tools/capture.mjs check } }
+    'sheet' { if ($ProfileArg) { node tools/capture.mjs sheet review/sheet.jpg 0.5 10 $ProfileArg } else { node tools/capture.mjs sheet review/sheet.jpg 0.5 10 } }
+    'frames' { if ($ProfileArg) { node tools/capture.mjs frames review/f $Times $ProfileArg } else { node tools/capture.mjs frames review/f $Times } }
     'video' {
       node tools/capture.mjs cues
       if (Test-Path "tools/mix.py") { & $Py tools/mix.py . }
-      node tools/capture.mjs video "renders/$name.mp4" "--profile=$Profile"
+      if ($ProfileArg) { node tools/capture.mjs video "renders/$name.mp4" $ProfileArg } else { node tools/capture.mjs video "renders/$name.mp4" }
       ffmpeg -v error -y -ss 0.6 -i "renders/$name.mp4" -frames:v 1 -q:v 2 renders/cover.jpg
       Write-Output "VIDEO $Project\renders\$name.mp4"
     }

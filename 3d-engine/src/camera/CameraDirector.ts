@@ -26,7 +26,7 @@ export class CameraDirector {
   }
 
   public setPath(waypoints: CameraWaypoint[], authorizedCutTimes: number[] = []): void {
-    this.path = new CameraPath(waypoints);
+    this.path = new CameraPath(waypoints, authorizedCutTimes);
     this.authorizedCutTimes = authorizedCutTimes;
   }
 
@@ -53,6 +53,7 @@ export class CameraDirector {
         : sample.position;
 
     const focusInfo = this.focus.evaluateAt(timeSec, safePos, sample.lookAt, options.resolveSubjectPos);
+    const hasExplicitFocusKeys = this.focus.getKeyframes().length > 0;
 
     this.camera.fov = sample.fovDeg;
     this.camera.aspect = aspect;
@@ -64,8 +65,8 @@ export class CameraDirector {
     return {
       ...sample,
       position: safePos,
-      focusDistanceM: focusInfo.focusDistanceM,
-      aperture: focusInfo.aperture,
+      focusDistanceM: hasExplicitFocusKeys ? focusInfo.focusDistanceM : sample.focusDistance,
+      aperture: hasExplicitFocusKeys ? focusInfo.aperture : sample.aperture,
       maxBlur: focusInfo.maxBlur,
     };
   }

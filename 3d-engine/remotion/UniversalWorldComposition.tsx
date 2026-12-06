@@ -9,7 +9,7 @@ import '@react-three/fiber';
 import { useThree } from '@react-three/fiber';
 import { ThreeCanvas } from '@remotion/three';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, continueRender, delayRender, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
 import {
   createUniversalProduction,
@@ -24,6 +24,7 @@ export interface UniversalWorldProps {
   domain?: ProductionDomain;
   stylePreset?: VisualStylePreset;
   showSubtitles?: boolean;
+  audioSrc?: string;
   preloadedWorld?: WorldEngine;
 }
 
@@ -35,6 +36,7 @@ const WorldFrameDriver: React.FC<{ world: WorldEngine }> = ({ world }) => {
   useLayoutEffect(() => {
     if (!initialized) {
       world.initGraphics(gl);
+      gl.toneMappingExposure = world.style.renderingConfig.exposure;
       setInitialized(true);
     }
   }, [gl, world, initialized]);
@@ -64,6 +66,7 @@ export const UniversalWorldComposition: React.FC<UniversalWorldProps> = ({
   domain,
   stylePreset,
   showSubtitles = false,
+  audioSrc,
   preloadedWorld,
 }) => {
   const { width, height, durationInFrames, fps } = useVideoConfig();
@@ -77,18 +80,24 @@ export const UniversalWorldComposition: React.FC<UniversalWorldProps> = ({
       return;
     }
     let cancelled = false;
+    let builtWorld: WorldEngine | null = null;
+    const aspectRatio = width < height ? '9:16' : width === height ? '1:1' : '16:9';
     createUniversalProduction({
       projectName,
       topicOrScript,
       domain,
       stylePreset,
+      aspectRatio,
       durationSec: durationInFrames / fps,
       fps,
     })
       .then((res) => {
         if (!cancelled) {
+          builtWorld = res.world;
           setWorld(res.world);
           if (handle !== null) continueRender(handle);
+        } else {
+          res.world.dispose();
         }
       })
       .catch((err) => {
@@ -97,13 +106,15 @@ export const UniversalWorldComposition: React.FC<UniversalWorldProps> = ({
       });
     return () => {
       cancelled = true;
+      builtWorld?.dispose();
     };
-  }, [preloadedWorld, projectName, topicOrScript, domain, stylePreset, durationInFrames, fps, handle]);
+  }, [preloadedWorld, projectName, topicOrScript, domain, stylePreset, width, height, durationInFrames, fps, handle]);
 
   const activeWord = world ? world.timeline.activeWordAt(world.timeline.timeAtFrame(frame))?.w ?? '' : '';
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#0A0D12' }}>
+      {audioSrc ? <Audio src={audioSrc} /> : null}
       {world ? (
         <ThreeCanvas
           width={width}

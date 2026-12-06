@@ -77,3 +77,12 @@ node tools/capture.mjs check
 - [Skill Guide](SKILL.md) · [Architecture](3d-engine/docs/ARCHITECTURE.md) · [Character System](3d-engine/docs/CHARACTER_SYSTEM.md) · [Object System](3d-engine/docs/OBJECT_SYSTEM.md)
 - [Material & Lighting](3d-engine/docs/MATERIAL_SYSTEM.md) · [Camera System](3d-engine/docs/CAMERA_SYSTEM.md) · [Animation & Physics](3d-engine/docs/ANIMATION_SYSTEM.md)
 - [Continuity System](3d-engine/docs/CONTINUITY_SYSTEM.md) · [Quality Standards](3d-engine/docs/QUALITY_STANDARDS.md)
+
+
+## Upgraded Script-Driven Cinematic Engine (`3d-engine/`)
+
+`3d-engine/` provides a Blender-free, deterministic 3D production pipeline with semantic script analysis (`src/story/`), expressive acting & IK (`src/characters/`, `src/objects/`), cut-aware multi-camera direction (`src/camera/`), living indoor/street environments (`src/environments/`), Kokoro/Whisper audio sync (`scripts/cinematic_mix.py`), and automated QA (`src/qa/`).
+
+- Run unit & type checks: `cd 3d-engine; npm run typecheck; npm test; npm run build`
+- Render cinematic test productions: `cd 3d-engine; node scripts/render-cinematic-tests.mjs`
+- Read engineering overview & test verification: [IMPLEMENTATION_REPORT.md](3d-engine/docs/IMPLEMENTATION_REPORT.md)

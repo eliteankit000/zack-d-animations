@@ -35,17 +35,37 @@ async function downloadFile(url, outPath, force = false) {
     return;
   }
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const res = await fetch(url, { headers: { 'User-Agent': 'zackd-asset-pipeline/3.1' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status} downloading ${url}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  fs.writeFileSync(outPath, buf);
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(new Error(`Timeout downloading ${url}`)), 25000);
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'zackd-asset-pipeline/3.1' },
+        signal: ac.signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} downloading ${url}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      clearTimeout(timer);
+      fs.writeFileSync(outPath, buf);
+      return;
+    } catch (err) {
+      clearTimeout(timer);
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 600));
+    }
+  }
+  throw lastErr;
 }
 
 async function packPolyHavenGltfToGlb(phId, outGlbPath) {
   if (fs.existsSync(outGlbPath) && fs.statSync(outGlbPath).size > 1024) {
     return outGlbPath;
   }
-  const metaRes = await fetch(`https://api.polyhaven.com/files/${phId}`, { headers: { 'User-Agent': 'zackd-asset-pipeline/3.1' } });
+  const metaRes = await fetch(`https://api.polyhaven.com/files/${phId}`, {
+    headers: { 'User-Agent': 'zackd-asset-pipeline/3.1' },
+    signal: AbortSignal.timeout(25000),
+  });
   if (!metaRes.ok) throw new Error(`PolyHaven API ${metaRes.status} for ${phId}`);
   const meta = await metaRes.json();
   const gltfSpec = meta?.gltf?.['1k']?.gltf ?? meta?.gltf?.['2k']?.gltf;
@@ -142,6 +162,7 @@ const DIRECT_GLBS = [
   { id: 'char-rpm-civilian', dir: 'models', file: 'rpm_char_4.glb', url: 'https://raw.githubusercontent.com/readyplayerme/animation-library-demo/master/Assets/Ready%20Player%20Me/Avatars/64e49ef0cb0dbe5f8449d1da/2fac66e374c947c41bc74325c6e3d934/64e49ef0cb0dbe5f8449d1da.glb', license: 'Apache-2.0 / CC-BY (ReadyPlayerMe SDK Sample)', category: 'character-model', tags: ['human', 'man', 'civilian', 'realistic', 'thriller'] },
   { id: 'char-rpm-officer', dir: 'models', file: 'rpm_char_2.glb', url: 'https://raw.githubusercontent.com/readyplayerme/animation-library-demo/master/Assets/Ready%20Player%20Me/Avatars/64e359ea58f50a12df573a70/2fac66e374c947c41bc74325c6e3d934/64e359ea58f50a12df573a70.glb', license: 'Apache-2.0 / CC-BY (ReadyPlayerMe SDK Sample)', category: 'character-model', tags: ['human', 'man', 'officer', 'detective', 'realistic'] },
   { id: 'char-rpm-casual2', dir: 'models', file: 'rpm_char_5.glb', url: 'https://raw.githubusercontent.com/readyplayerme/animation-library-demo/master/Assets/Ready%20Player%20Me/Avatars/64e49f0ce0d08c465057866c/2fac66e374c947c41bc74325c6e3d934/64e49f0ce0d08c465057866c.glb', license: 'Apache-2.0 / CC-BY (ReadyPlayerMe SDK Sample)', category: 'character-model', tags: ['human', 'man', 'casual', 'realistic'] },
+  { id: 'char-rpm-witness', dir: 'models', file: 'rpm_char_3.glb', url: 'https://raw.githubusercontent.com/readyplayerme/animation-library-demo/master/Assets/Ready%20Player%20Me/Avatars/64e35a43c603b299c00dfeba/2fac66e374c947c41bc74325c6e3d934/64e35a43c603b299c00dfeba.glb', license: 'Apache-2.0 / CC-BY (ReadyPlayerMe SDK Sample)', category: 'character-model', tags: ['human', 'man', 'casual', 'listener', 'realistic'] },
 
   // Medical Anatomy (Real BodyParts3D / Z-Anatomy derived GLBs)
   { id: 'anat-heart', dir: 'anatomy', file: 'heart.glb', url: 'https://raw.githubusercontent.com/yakkun-shinchian/yakubon-3d-heart/main/public/models/heart.glb', license: 'CC BY-SA 2.1 JP (BodyParts3D / DBCLS)', category: 'object-model', tags: ['heart', 'organ', 'medical', 'cardiac'] },
@@ -182,6 +203,15 @@ const POLYHAVEN_MODELS = [
   { id: 'prop-hanging-lamp', phId: 'hanging_industrial_lamp', dir: 'thriller', file: 'hanging_industrial_lamp.glb', tags: ['lamp', 'lighting', 'interior'] },
   { id: 'prop-picture-frame-01', phId: 'standing_picture_frame_01', dir: 'thriller', file: 'standing_picture_frame_01.glb', tags: ['frame', 'decor', 'interior'] },
   { id: 'prop-vintage-cabinet', phId: 'vintage_cabinet_01', dir: 'thriller', file: 'vintage_cabinet_01.glb', tags: ['cabinet', 'furniture', 'interior'] },
+  // Restaurant & Street Props (CC0 Poly Haven)
+  { id: 'prop-dining-table', phId: 'dining_table', dir: 'interior', file: 'dining_table.glb', tags: ['table', 'restaurant', 'dining', 'furniture'] },
+  { id: 'prop-dining-chair', phId: 'dining_chair_02', dir: 'interior', file: 'dining_chair_02.glb', tags: ['chair', 'restaurant', 'dining', 'furniture'] },
+  { id: 'prop-wine-bottles', phId: 'wine_bottles_01', dir: 'interior', file: 'wine_bottles_01.glb', tags: ['wine', 'bottle', 'restaurant', 'prop'] },
+  { id: 'prop-ceiling-lamp', phId: 'modern_ceiling_lamp_01', dir: 'interior', file: 'modern_ceiling_lamp_01.glb', tags: ['lamp', 'restaurant', 'lighting'] },
+  { id: 'prop-street-lamp', phId: 'street_lamp_01', dir: 'nature', file: 'street_lamp_01.glb', tags: ['streetlamp', 'street', 'night', 'lighting'] },
+  { id: 'prop-fire-hydrant', phId: 'fire_hydrant', dir: 'nature', file: 'fire_hydrant.glb', tags: ['hydrant', 'street', 'urban'] },
+  { id: 'prop-trash-can', phId: 'metal_trash_can', dir: 'nature', file: 'metal_trash_can.glb', tags: ['trash', 'street', 'urban'] },
+  { id: 'prop-street-bench', phId: 'painted_wooden_bench', dir: 'nature', file: 'painted_wooden_bench.glb', tags: ['bench', 'street', 'furniture'] },
 ];
 
 const RPM_ANIMATIONS = [
@@ -190,9 +220,14 @@ const RPM_ANIMATIONS = [
   ['M_Standing_Idle_Var_002.glb', 'idle/M_Standing_Idle_Variations_002.glb'],
   ['M_Standing_Idle_Var_005.glb', 'idle/M_Standing_Idle_Variations_005.glb'],
   ['M_Walk_001.glb', 'locomotion/M_Walk_001.glb'],
+  ['M_Walk_002.glb', 'locomotion/M_Walk_002.glb'],
+  ['M_Jog_001.glb', 'locomotion/M_Jog_001.glb'],
+  ['M_Run_001.glb', 'locomotion/M_Run_001.glb'],
   ['M_Talking_001.glb', 'expression/M_Talking_Variations_001.glb'],
+  ['M_Talking_002.glb', 'expression/M_Talking_Variations_002.glb'],
   ['M_Talking_005.glb', 'expression/M_Talking_Variations_005.glb'],
   ['M_Expr_002.glb', 'expression/M_Standing_Expressions_002.glb'],
+  ['M_Expr_004.glb', 'expression/M_Standing_Expressions_004.glb'],
   ['M_Expr_006.glb', 'expression/M_Standing_Expressions_006.glb'],
   ['M_Expr_011.glb', 'expression/M_Standing_Expressions_011.glb'],
 ];
@@ -220,46 +255,58 @@ for (const item of DIRECT_GLBS) {
   manifest.assets.push({ ...item, relativePath: `${item.dir}/${item.file}`, ...hashInfo, ...struct });
 }
 
-for (const ph of POLYHAVEN_MODELS) {
-  const outPath = path.join(SHARED, ph.dir, ph.file);
-  console.log(`Packing PolyHaven CC0 ${ph.phId} -> ${ph.dir}/${ph.file}`);
-  await packPolyHavenGltfToGlb(ph.phId, outPath);
-  const hashInfo = auditGlb(outPath);
-  const struct = await inspectGlbStructure(outPath);
-  manifest.assets.push({
-    id: ph.id,
-    dir: ph.dir,
-    file: ph.file,
-    relativePath: `${ph.dir}/${ph.file}`,
-    license: 'CC0 (Poly Haven)',
-    category: 'object-model',
-    tags: ph.tags,
-    ...hashInfo,
-    ...struct,
-  });
+for (const [localName, rel] of RPM_ANIMATIONS) {
+  const outPath = path.join(SHARED, 'models', 'animations', localName);
+  console.log(`Downloading RPM animation ${localName}`);
+  try {
+    await downloadFile(`https://raw.githubusercontent.com/readyplayerme/animation-library/master/masculine/glb/${rel}`, outPath);
+  } catch (err) {
+    console.warn(`Skipped RPM anim ${localName}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 for (const hdr of HDRIS) {
   const outPath = path.join(SHARED, 'hdri', hdr.file);
   console.log(`Downloading HDRI ${hdr.file}`);
-  await downloadFile(hdr.url, outPath);
-  const hashInfo = auditGlb(outPath);
-  manifest.assets.push({
-    id: hdr.id,
-    dir: 'hdri',
-    file: hdr.file,
-    relativePath: `hdri/${hdr.file}`,
-    license: hdr.license,
-    category: 'lighting-preset',
-    tags: ['hdri', 'lighting'],
-    ...hashInfo,
-  });
+  try {
+    await downloadFile(hdr.url, outPath);
+    const hashInfo = auditGlb(outPath);
+    manifest.assets.push({
+      id: hdr.id,
+      dir: 'hdri',
+      file: hdr.file,
+      relativePath: `hdri/${hdr.file}`,
+      license: hdr.license,
+      category: 'lighting-preset',
+      tags: ['hdri', 'lighting'],
+      ...hashInfo,
+    });
+  } catch (err) {
+    console.warn(`Skipped HDRI ${hdr.file}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
-for (const [localName, rel] of RPM_ANIMATIONS) {
-  const outPath = path.join(SHARED, 'models', 'animations', localName);
-  console.log(`Downloading RPM animation ${localName}`);
-  await downloadFile(`https://raw.githubusercontent.com/readyplayerme/animation-library/master/masculine/glb/${rel}`, outPath);
+for (const ph of POLYHAVEN_MODELS) {
+  const outPath = path.join(SHARED, ph.dir, ph.file);
+  console.log(`Packing PolyHaven CC0 ${ph.phId} -> ${ph.dir}/${ph.file}`);
+  try {
+    await packPolyHavenGltfToGlb(ph.phId, outPath);
+    const hashInfo = auditGlb(outPath);
+    const struct = await inspectGlbStructure(outPath);
+    manifest.assets.push({
+      id: ph.id,
+      dir: ph.dir,
+      file: ph.file,
+      relativePath: `${ph.dir}/${ph.file}`,
+      license: 'CC0 (Poly Haven)',
+      category: 'object-model',
+      tags: ph.tags,
+      ...hashInfo,
+      ...struct,
+    });
+  } catch (err) {
+    console.warn(`Skipped PolyHaven ${ph.phId}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 const manifestPath = path.join(SHARED, 'asset-manifest.json');

@@ -68,6 +68,7 @@ export interface CharacterPoseInput {
 export class CharacterRig {
   public readonly skeleton: CharacterSkeleton;
   public readonly isTposeGlb: boolean;
+  public restSoleOffsetM = 0.055;
 
   constructor(skeleton: CharacterSkeleton, isTposeGlb = false) {
     this.skeleton = skeleton;
@@ -80,6 +81,16 @@ export class CharacterRig {
       this.skeleton.restRotations.set(obj, obj.rotation.clone());
       this.skeleton.restPositions.set(obj, obj.position.clone());
     });
+    this.skeleton.root.updateMatrixWorld(true);
+    let minAnkle = Infinity;
+    for (const leg of [this.skeleton.legL, this.skeleton.legR]) {
+      if (!leg) continue;
+      const p = leg.end.getWorldPosition(new THREE.Vector3());
+      minAnkle = Math.min(minAnkle, p.y - this.skeleton.root.position.y);
+    }
+    if (Number.isFinite(minAnkle) && minAnkle > 0.015 && minAnkle < 0.22) {
+      this.restSoleOffsetM = minAnkle;
+    }
   }
 
   public resetToRest(): void {
@@ -130,10 +141,13 @@ export class CharacterRig {
     );
     const d = toTarget.lengthSq() > 1e-8 ? toTarget.normalize() : new THREE.Vector3(0, -1, 0);
 
-    const poleVec = (poleWorld ?? S.clone().add(chain.defaultPoleOffset)).clone().sub(S);
+    const rootQuat = new THREE.Quaternion();
+    this.skeleton.root.getWorldQuaternion(rootQuat);
+    const localPoleWorld = chain.defaultPoleOffset.clone().applyQuaternion(rootQuat);
+    const poleVec = (poleWorld ? poleWorld.clone() : S.clone().add(localPoleWorld)).sub(S);
     const bendNormal = poleVec.sub(d.clone().multiplyScalar(poleVec.dot(d)));
     if (bendNormal.lengthSq() < 1e-6) {
-      bendNormal.set(0, 0, -1);
+      bendNormal.set(0, 0, -1).applyQuaternion(rootQuat);
     }
     bendNormal.normalize();
 
@@ -256,7 +270,7 @@ export class CharacterRig {
     for (const leg of [this.skeleton.legL, this.skeleton.legR]) {
       if (!leg) continue;
       const p = this.worldPos(leg.end);
-      minY = Math.min(minY, p.y - 0.055); // sole offset below ankle joint
+      minY = Math.min(minY, p.y - this.restSoleOffsetM);
     }
     if (Number.isFinite(minY)) {
       this.skeleton.root.position.y += groundY - minY;

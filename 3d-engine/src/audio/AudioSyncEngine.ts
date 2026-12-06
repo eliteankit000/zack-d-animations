@@ -81,6 +81,15 @@ export class AudioSyncEngine {
   public targetTruePeakDbfs = -1.5;
   public sampleRateHz = 48000;
 
+  public activeSpeakerAt(timeSec: number): string | undefined {
+    for (const d of this.dialogues) {
+      if (timeSec >= d.startSec && timeSec <= d.endSec) {
+        return d.speakerCharacterId;
+      }
+    }
+    return undefined;
+  }
+
   public addDialogueSegment(segment: VoiceDialogueSegment): void {
     this.dialogues.push(segment);
   }
@@ -186,8 +195,10 @@ export class AudioSyncEngine {
       const pan = clamp(dir.dot(camRight), -1, 1);
 
       const clampedDist = clamp(dist, ev.refDistanceM, ev.maxDistanceM);
+      const range = Math.max(0.1, ev.maxDistanceM - ev.refDistanceM);
+      const rangeFade = clamp(1 - (dist - ev.refDistanceM) / range, 0, 1);
       const atten =
-        ev.refDistanceM / (ev.refDistanceM + Math.max(0, clampedDist - ev.refDistanceM) * 1.15);
+        (ev.refDistanceM / (ev.refDistanceM + Math.max(0, clampedDist - ev.refDistanceM) * 1.15)) * rangeFade;
       const envFadeIn = smoothstep(ev.startSec, ev.startSec + 0.08, timeSec);
       const envFadeOut = ev.loop ? 1 : 1 - smoothstep(end - 0.12, end, timeSec);
 

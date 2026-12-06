@@ -56,12 +56,11 @@ export class TiledRenderer {
   }
 
   /**
-   * Open a shared tiled frame session (reused by both local full-buffer stitcher and streaming tile readers)
-   * so the world & post pipeline are configured once per high-res frame.
+   * Open a reusable multi-frame tiled render pipeline so 4K/8K sequences
+   * do not reallocate EffectComposer / WebGLRenderTarget buffers on every frame.
    */
-  public openTileSession(
+  public openSequenceSession(
     world: WorldEngine,
-    frame: number,
     fullWidth: number,
     fullHeight: number,
     cols: number,
@@ -69,6 +68,7 @@ export class TiledRenderer {
   ): {
     tileWidth: number;
     tileHeight: number;
+    beginFrame: (frame: number) => void;
     renderTile: (col: number, row: number) => { offsetX: number; offsetY: number; copyW: number; copyH: number };
     dispose: () => void;
   } {
@@ -89,7 +89,7 @@ export class TiledRenderer {
       height: tileH,
       enableAO: isMultiTile ? false : baseProfile.enableAO,
       enableDOF: isMultiTile ? false : baseProfile.enableDOF,
-      enableBloom: isMultiTile ? false : baseProfile.enableBloom,
+      enableBloom: baseProfile.enableBloom,
       msaaSamples: Math.min(4, baseProfile.msaaSamples),
     };
 
@@ -98,7 +98,6 @@ export class TiledRenderer {
     cam.aspect = fullWidth / Math.max(1, fullHeight);
     cam.updateProjectionMatrix();
 
-    const evalRes = world.evaluateFrame(frame, this.renderer);
     const post: PostPipelineHandles = createPostProcessingPipeline(
       this.renderer,
       world.scene,
@@ -109,10 +108,14 @@ export class TiledRenderer {
       world.style
     );
     const gl = this.renderer.getContext();
+    let evalRes = world.evaluateFrame(0, this.renderer);
 
     return {
       tileWidth: tileW,
       tileHeight: tileH,
+      beginFrame: (frame: number) => {
+        evalRes = world.evaluateFrame(frame, this.renderer);
+      },
       renderTile: (c: number, r: number) => {
         const offsetX = c * tileW;
         const offsetY = r * tileH;
@@ -125,7 +128,6 @@ export class TiledRenderer {
           cam.clearViewOffset();
         }
 
-        // Map tile to bottom-up WebGL UV coordinates for global vignette continuity
         const uvOffsetX = offsetX / fullWidth;
         const uvOffsetY = (fullHeight - (offsetY + tileH)) / fullHeight;
         post.setTileViewport(uvOffsetX, uvOffsetY, tileW / fullWidth, tileH / fullHeight);
@@ -141,6 +143,33 @@ export class TiledRenderer {
         cam.updateProjectionMatrix();
         post.dispose();
       },
+    };
+  }
+
+  /**
+   * Open a shared tiled frame session (reused by both local full-buffer stitcher and streaming tile readers)
+   * so the world & post pipeline are configured once per high-res frame.
+   */
+  public openTileSession(
+    world: WorldEngine,
+    frame: number,
+    fullWidth: number,
+    fullHeight: number,
+    cols: number,
+    rows: number
+  ): {
+    tileWidth: number;
+    tileHeight: number;
+    renderTile: (col: number, row: number) => { offsetX: number; offsetY: number; copyW: number; copyH: number };
+    dispose: () => void;
+  } {
+    const seq = this.openSequenceSession(world, fullWidth, fullHeight, cols, rows);
+    seq.beginFrame(frame);
+    return {
+      tileWidth: seq.tileWidth,
+      tileHeight: seq.tileHeight,
+      renderTile: seq.renderTile,
+      dispose: seq.dispose,
     };
   }
 

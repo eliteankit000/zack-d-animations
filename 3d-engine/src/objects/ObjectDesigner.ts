@@ -84,6 +84,7 @@ export class ObjectDesigner {
     if (Number.isFinite(scaledBox.min.y)) {
       glbScene.position.y -= scaledBox.min.y;
     }
+    glbScene.userData.baseScale = glbScene.scale.x;
 
     group.position.set(...bp.initialTransform.position);
     group.rotation.set(...bp.initialTransform.rotationEuler);
@@ -121,8 +122,8 @@ export class ObjectDesigner {
           const systole = Math.exp(-Math.pow((ph - 0.16) / 0.08, 2));
           const diastole = Math.exp(-Math.pow((ph - 0.34) / 0.11, 2)) * 0.45;
           const beat = systole + diastole;
-          glbScene.scale.setScalar((1 + 0.055 * beat) * (glbScene.userData.baseScale ?? 1));
-          if (!glbScene.userData.baseScale) glbScene.userData.baseScale = glbScene.scale.x / (1 + 0.055 * beat);
+          const base = glbScene.userData.baseScale ?? glbScene.scale.x;
+          glbScene.scale.setScalar((1 + 0.055 * beat) * base);
         }
         if (params.spinSpeed) {
           glbScene.rotation.y = t * params.spinSpeed;

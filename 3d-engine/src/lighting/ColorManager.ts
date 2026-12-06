@@ -38,7 +38,7 @@ export function kelvinToColor(kelvin: number): THREE.Color {
     b = 255;
   }
 
-  return new THREE.Color(clamp(r / 255, 0, 1), clamp(g / 255, 0, 1), clamp(b / 255, 0, 1));
+  return new THREE.Color(clamp(r / 255, 0, 1), clamp(g / 255, 0, 1), clamp(b / 255, 0, 1)).convertSRGBToLinear();
 }
 
 export class ColorManager {

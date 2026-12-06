@@ -183,3 +183,18 @@ artery + vein network, realistic wet tissue materials). Final renders: ambient o
 - Health facts must be accurate and sourced; no gore (pain = red glow, danger = colour, never wounds).
 - Captions only: no BRAIN / ARTERIES / PRESSURE pills (that made v1 look amateur).
 - Credit in every description: Lee Perry-Smith head scan (CC BY 3.0), BodyParts3D (CC BY-SA 2.1 JP), Poly Haven (CC0).
+
+
+---
+
+## 3D Engine Cinematic Direction Upgrade (`3d-engine/`)
+
+For full script-driven 3D cinematic storytelling (replacing legacy single-scene scripts without removing `v2`), use the Blender-free TypeScript/Three.js/Remotion engine in `3d-engine/`:
+
+- **Script -> Event -> Timeline Pipeline (`3d-engine/src/story/`):** `ScriptSemanticAnalyzer`, `WordTimestampMapper`, `StoryEventPlanner`, `ActionTimelineCompiler`, `CharacterStateManager`, `SceneStateManager`, `StoryContinuityValidator`.
+- **Character Acting, Facial Expressions & Physics (`src/characters/`, `src/objects/`, `src/actions/`):** 16 canonical facial emotions + coarticulated Kokoro/Whisper lip-sync, gaze/micro-saccades, chewing/swallowing, arc-length speed-responsive gait (zero foot-sliding), finger-pinch utensil/door/shoulder IK contact, and documented Polish Police (`Policja`) uniform builder.
+- **Cinematography & Living Environments (`src/camera/`, `src/environments/`):** 32-shot library, 18–135mm prime lenses, cut-aware multi-segment splines (`authorizedCutTimes`), line-of-sight obstacle avoidance, restaurant & urban street environments, rain/wetness, background diners/waiters/pedestrians, and articulated distant traffic.
+- **Verified Production Entrypoints:**
+  - `node 3d-engine/scripts/render-cinematic-tests.mjs` (Kokoro + `faster-whisper` audio/timings via `scripts/cinematic_mix.py`, headless Chrome capture, FFmpeg MP4 + 3x3 sheets + `VIDEO_QA_REPORT.md`)
+  - `node 3d-engine/scripts/run-acceptance-tests.mjs` (determinism, 4K ULTRA, 8K tiled seam audit)
+  - Documentation index in `3d-engine/docs/IMPLEMENTATION_REPORT.md` and companion specs.

@@ -71,8 +71,13 @@ export function generateQAReportMarkdown(input: QAReportInput): string {
     lines.push('| Timestamp | Frame | Screenshot | Severity | Category | Cause | Repair Status |');
     lines.push('| --- | --- | --- | --- | --- | --- | --- |');
     for (const d of allDefects) {
+      const ts = typeof d.timestampSec === 'number' && Number.isFinite(d.timestampSec) ? d.timestampSec : 0;
+      const frame = d.frame ?? 0;
+      const cause = (d.probableCause ?? d.message ?? 'Unspecified defect').replace(/\|/g, '/');
+      const repair = (d.suggestedRepair ?? 'Review QA output').replace(/\|/g, '/');
+      const repairStatus = d.repairStatus ?? 'detected';
       lines.push(
-        `| ${d.timestampSec.toFixed(2)}s | ${d.frame} | ${d.screenshotPath ?? '—'} | ${d.severity.toUpperCase()} | \`${d.category}\` | ${d.probableCause.replace(/\|/g, '/')} | **${d.repairStatus}** — ${d.suggestedRepair.replace(/\|/g, '/')} |`
+        `| ${ts.toFixed(2)}s | ${frame} | ${d.screenshotPath ?? '—'} | ${d.severity.toUpperCase()} | \`${d.category}\` | ${cause} | **${repairStatus}** — ${repair} |`
       );
     }
   }

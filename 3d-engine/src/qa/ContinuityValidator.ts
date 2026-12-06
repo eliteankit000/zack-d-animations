@@ -117,6 +117,25 @@ export class ContinuityValidator {
       }
     }
 
+    // Check physics/object collision interpenetrations at sampled times
+    for (const t of times) {
+      world.evaluateAt(t);
+      const overlaps = world.physics.collisions.detectIntersections(0.04);
+      for (const ov of overlaps) {
+        defects.push({
+          id: `col_overlap_${ov.aId}_${ov.bId}_${Math.round(t * 30)}`,
+          frame: Math.round(t * world.timeline.fps),
+          timestampSec: t,
+          severity: ov.penetrationDepthM > 0.16 ? 'major' : 'minor',
+          category: 'continuity-violation',
+          message: `Collision interpenetration (${ov.penetrationDepthM.toFixed(3)}m) between "${ov.aId}" and "${ov.bId}" at t=${t.toFixed(2)}s.`,
+          probableCause: 'Rigid bodies or props overlapping without clearance constraints.',
+          suggestedRepair: 'Separate collider transforms or disable collision on attached prop sockets.',
+          repairStatus: 'detected',
+        });
+      }
+    }
+
     return {
       passed: !defects.some((d) => d.severity === 'critical' || d.severity === 'major'),
       cameraSmooth: camReport.continuous,

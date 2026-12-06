@@ -116,20 +116,69 @@ export function evaluateVec3Track(
   return [cat(p0[0], p1[0], p2[0], p3[0]), cat(p0[1], p1[1], p2[1], p3[1]), cat(p0[2], p1[2], p2[2], p3[2])];
 }
 
-/** Map a spoken word and intra-word phase [0, 1] to a deterministic lip-sync viseme sample. */
+/** Map a spoken word and intra-word phase [0, 1] to a phoneme/digraph-aware coarticulated viseme sample. */
 export function wordToViseme(word: string, phase: number): LipSyncSample {
   const clean = word.toLowerCase().replace(/[^a-z]/g, '');
   if (!clean) return { viseme: 'rest', jawOpen: 0, lipSpread: 0, lipRound: 0, intensity: 0 };
-  const idx = Math.min(clean.length - 1, Math.floor(clamp(phase, 0, 0.999) * clean.length));
-  const ch = clean[idx];
+
+  const tokens: Viseme[] = [];
+  for (let i = 0; i < clean.length; i++) {
+    const pair = clean.slice(i, i + 2);
+    if (pair === 'th' || pair === 'sh' || pair === 'ch') {
+      tokens.push('LTH');
+      i++;
+      continue;
+    }
+    if (pair === 'oo' || pair === 'ou' || pair === 'ow') {
+      tokens.push('OO');
+      i++;
+      continue;
+    }
+    if (pair === 'ee' || pair === 'ea' || pair === 'ie') {
+      tokens.push('EE');
+      i++;
+      continue;
+    }
+    if (pair === 'ph') {
+      tokens.push('FV');
+      i++;
+      continue;
+    }
+    const ch = clean[i];
+    if ('mbp'.includes(ch)) tokens.push('MBP');
+    else if ('fv'.includes(ch)) tokens.push('FV');
+    else if ('ouqw'.includes(ch)) tokens.push('OO');
+    else if ('eiy'.includes(ch)) tokens.push('EE');
+    else if (ch === 'a') tokens.push('AA');
+    else if ('lthdnszrj'.includes(ch)) tokens.push('LTH');
+    else tokens.push('OH');
+  }
+
+  const p = clamp(phase, 0, 0.9999);
+  const fIdx = p * Math.max(1, tokens.length - 1);
+  const i0 = Math.floor(fIdx);
+  const i1 = Math.min(tokens.length - 1, i0 + 1);
+  const blend = fIdx - i0;
   const env = Math.sin(Math.PI * clamp(phase, 0, 1));
-  if ('mbp'.includes(ch)) return { viseme: 'MBP', jawOpen: 0.04 * env, lipSpread: -0.1, lipRound: 0.0, intensity: 0.9 * env };
-  if ('fv'.includes(ch)) return { viseme: 'FV', jawOpen: 0.12 * env, lipSpread: 0.15, lipRound: 0.0, intensity: 0.75 * env };
-  if ('ouq'.includes(ch)) return { viseme: 'OO', jawOpen: 0.35 * env, lipSpread: -0.25, lipRound: 0.85 * env, intensity: 0.9 * env };
-  if ('eiy'.includes(ch)) return { viseme: 'EE', jawOpen: 0.25 * env, lipSpread: 0.65 * env, lipRound: 0.0, intensity: 0.85 * env };
-  if ('a'.includes(ch)) return { viseme: 'AA', jawOpen: 0.65 * env, lipSpread: 0.2, lipRound: 0.1, intensity: 1.0 * env };
-  if ('lthdnsz'.includes(ch)) return { viseme: 'LTH', jawOpen: 0.22 * env, lipSpread: 0.2, lipRound: 0.1, intensity: 0.7 * env };
-  return { viseme: 'OH', jawOpen: 0.42 * env, lipSpread: 0.0, lipRound: 0.45 * env, intensity: 0.8 * env };
+
+  const shapeOf = (v: Viseme): [number, number, number, number] => {
+    if (v === 'MBP') return [0.03, -0.08, 0.04, 0.9];
+    if (v === 'FV') return [0.14, 0.16, 0.04, 0.78];
+    if (v === 'OO') return [0.36, -0.24, 0.86, 0.92];
+    if (v === 'EE') return [0.24, 0.66, 0.02, 0.86];
+    if (v === 'AA') return [0.66, 0.22, 0.12, 1.0];
+    if (v === 'LTH') return [0.22, 0.2, 0.1, 0.72];
+    return [0.43, 0.0, 0.48, 0.84];
+  };
+  const [j0, s0, r0, a0] = shapeOf(tokens[i0]);
+  const [j1, s1, r1, a1] = shapeOf(tokens[i1]);
+  return {
+    viseme: blend < 0.5 ? tokens[i0] : tokens[i1],
+    jawOpen: lerp(j0, j1, blend) * env,
+    lipSpread: lerp(s0, s1, blend) * env,
+    lipRound: lerp(r0, r1, blend) * env,
+    intensity: lerp(a0, a1, blend) * env,
+  };
 }
 
 export class TimelineEngine {

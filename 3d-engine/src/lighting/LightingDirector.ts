@@ -38,6 +38,8 @@ export class LightingDirector {
   private volumetricCone?: THREE.Mesh;
   private sunOffset = new THREE.Vector3(6, 10, 7);
 
+  private customLightingLocked = false;
+
   constructor(hdriManager = new HDRIManager(), enableReflectionProbe = false) {
     this.group.name = 'lightingDirector';
     this.hdriManager = hdriManager;
@@ -71,7 +73,9 @@ export class LightingDirector {
     scene.environment = envMap;
     scene.environmentIntensity = 0.72;
 
-    this.applyStyle(style);
+    if (!this.customLightingLocked) {
+      this.applyStyle(style);
+    }
     scene.add(this.group);
 
     // Subtle volumetric sun/window shaft mesh
@@ -119,6 +123,9 @@ export class LightingDirector {
   }
 
   public evaluateState(state: Partial<LightingState>, focusTarget: THREE.Vector3, scene: THREE.Scene, renderer?: THREE.WebGLRenderer): void {
+    if (state.keyIntensity != null || state.fillIntensity != null || state.rimIntensity != null) {
+      this.customLightingLocked = true;
+    }
     if (state.keyTemperatureK != null) this.keyLight.color.copy(kelvinToColor(state.keyTemperatureK));
     if (state.keyIntensity != null) this.keyLight.intensity = state.keyIntensity;
     if (state.fillIntensity != null) this.fillLight.intensity = state.fillIntensity;

@@ -8,6 +8,7 @@
 import { AudioSyncEngine } from '../audio/AudioSyncEngine.js';
 import { createStyleBible, type VisualStylePreset } from '../core/StyleBible.js';
 import type { WorldEngine } from '../core/WorldEngine.js';
+import { createScriptDrivenCinematicProduction } from '../productions/CinematicTestProductions.js';
 import { createHistoricalWorld } from './HistoricalAdapter.js';
 import { createHumanStoryWorld } from './HumanStoryAdapter.js';
 import { createMedicalWorld } from './MedicalAdapter.js';
@@ -25,6 +26,7 @@ export interface UniversalScriptSpec {
   durationSec?: number;
   fps?: number;
   aspectRatio?: '16:9' | '9:16' | '1:1' | '2.39:1';
+  allowOfflineProceduralFallback?: boolean;
 }
 
 export function detectProductionDomain(text: string): ProductionDomain {
@@ -54,6 +56,27 @@ export async function createUniversalProduction(spec: UniversalScriptSpec): Prom
   const domain = spec.domain ?? detectProductionDomain(spec.topicOrScript);
   const dur = spec.durationSec ?? 10;
   const fps = spec.fps ?? 30;
+
+  // Route cinematic story prompts through the new Script-Driven Cinematic Engine when not Maya's legacy coffee/garden demo
+  const isCinematicNarrative =
+    !spec.domain &&
+    domain === 'human-story' &&
+    !/\b(maya|liam)\b/i.test(spec.topicOrScript) &&
+    /\b(restaurant|eating|food|police|officer|catches|frightened|tells|car|drives|rain|rainy|night|street|door|opens)\b/i.test(
+      spec.topicOrScript
+    );
+
+  if (isCinematicNarrative) {
+    const prod = await createScriptDrivenCinematicProduction({
+      projectName: spec.projectName ?? 'script-driven-cinema',
+      scriptText: spec.topicOrScript,
+      durationSec: spec.durationSec,
+      fps,
+      aspectRatio: spec.aspectRatio === '9:16' ? '9:16' : '16:9',
+      allowOfflineProceduralFallback: spec.allowOfflineProceduralFallback ?? true,
+    });
+    return { domain, world: prod.world, audio: prod.audio };
+  }
 
   let res: { world: WorldEngine; audio: AudioSyncEngine };
   switch (domain) {

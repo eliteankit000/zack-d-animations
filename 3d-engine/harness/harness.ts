@@ -15,8 +15,10 @@ import {
   createNatureWorld,
   createProductWorld,
   createScienceWorld,
+  createScriptDrivenCinematicProduction,
   createStyleBible,
   createUniversalProduction,
+  type CinematicTestScenarioId,
   planTiledRender,
   probeWebGLHardware,
   RenderDirector,
@@ -46,7 +48,9 @@ declare global {
         targetHeightM?: number;
         rotateYRad?: number;
         isCharacter?: boolean;
+        scriptText?: string;
       }) => Promise<{ width: number; height: number; durationSec: number; fps: number; continuityPassed: boolean; clampReason?: string }>;
+      getAudioCues: () => Array<{ t: number; type: string; dur?: number; gain?: number; pan?: number }>;
       evaluateAndCapturePng: (frame: number) => {
         pngDataUrl: string;
         focusDistanceM: number;
@@ -185,6 +189,29 @@ window.U3D = {
       case 'thriller-mysterious-letter':
         built = await createMysteriousLetterThrillerProduction({ durationSec: dur, fps, assetBaseUrl, dracoDecoderPath });
         break;
+      case 'testA_restaurant':
+      case 'testB_police_arrest':
+      case 'testC_emotional_conversation':
+      case 'testD_vehicle_interaction':
+      case 'testE_rainy_night_street': {
+        const defaultScripts: Record<CinematicTestScenarioId, string> = {
+          testA_restaurant: 'A man is eating food in a restaurant.',
+          testB_police_arrest: 'A Polish police officer catches a man.',
+          testC_emotional_conversation: 'A frightened man tells another person what happened.',
+          testD_vehicle_interaction: 'A man enters a car and drives away.',
+          testE_rainy_night_street: 'A man walks alone through a rainy city street at night.',
+        };
+        const sid = opts.scenario as CinematicTestScenarioId;
+        built = await createScriptDrivenCinematicProduction({
+          projectName: sid,
+          scenarioId: sid,
+          scriptText: opts.scriptText ?? defaultScripts[sid],
+          durationSec: opts.durationSec,
+          fps,
+          assetBaseUrl,
+        });
+        break;
+      }
       case 'asset-turnaround':
         built = await createHeroAssetTurnaround({
           relPath: opts.assetRelPath ?? 'anatomy/heart.glb',
@@ -272,6 +299,7 @@ window.U3D = {
       fps: director.world.timeline.fps,
       continuityPassed: cont.passed,
       clampReason: director.manager!.clampReason,
+      authorizedCutTimes: (built as { authorizedCutTimes?: number[] }).authorizedCutTimes ?? [],
     };
   },
 
@@ -345,7 +373,18 @@ window.U3D = {
       meshesWithoutMaterials: res.meshesWithoutMaterials,
       primitivePlaceholdersDetected: res.primitivePlaceholdersDetected,
       registryAssets: res.registryAssets,
-      defects: res.defects.map((d) => ({ category: d.category, severity: d.severity, message: d.message })),
+      defects: res.defects.map((d) => ({
+        id: d.id ?? 'asset-defect',
+        frame: d.frame ?? 0,
+        timestampSec: d.timestampSec ?? 0,
+        screenshotPath: d.screenshotPath,
+        category: d.category,
+        severity: d.severity,
+        message: d.message,
+        probableCause: d.probableCause ?? d.message ?? 'Asset validation defect',
+        suggestedRepair: d.suggestedRepair ?? 'Verify mesh UV attributes and PBR materials',
+        repairStatus: d.repairStatus ?? 'detected',
+      })),
     };
   },
 
@@ -358,6 +397,11 @@ window.U3D = {
       zoneCount: activeDirector.world.environmentRegistry.listZones().length,
       rendererInfo: String(gl.getParameter(gl.RENDERER)),
     };
+  },
+
+  getAudioCues() {
+    if (!activeDirector) return [];
+    return activeDirector.world.timeline.audioCues;
   },
 
   dispose() {

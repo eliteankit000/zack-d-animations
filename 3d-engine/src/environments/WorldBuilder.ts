@@ -192,36 +192,185 @@ export class WorldBuilder {
           group.add(rock);
         }
       }
+    } else if (cat === 'city' || cat === 'street') {
+      // Genuine Urban City Street: asphalt road, lane markings, raised curbs, sidewalks, building facades & streetlamps
+      const roadW = Math.min(7.2, W * 0.42);
+      const sideWalkW = (W - roadW) * 0.5;
+      const isRain = bp.atmosphere.particleKind === 'rain';
+
+      const roadMat = this.matEngine.create({
+        category: 'stone',
+        color: isRain ? '#1C2027' : '#2C3038',
+        secondaryColor: isRain ? '#111419' : '#22262D',
+        roughness: isRain ? 0.24 : 0.78,
+        clearcoat: isRain ? 0.75 : 0.0,
+        clearcoatRoughness: isRain ? 0.14 : 0.6,
+        repeat: [2, 8],
+        seed: `${bp.id}-asphalt`,
+      });
+      roadMat.name = 'street_asphalt';
+      const road = new THREE.Mesh(createBeveledBoxGeometry(roadW, 0.12, D, 0.004), roadMat);
+      road.name = 'street_road_surface';
+      road.position.set(0, -0.06, 0);
+      road.receiveShadow = true;
+      group.add(road);
+
+      // Dashed yellow/white road center lines
+      const stripeMat = this.matEngine.create({
+        category: 'plaster',
+        color: '#D8C98A',
+        roughness: isRain ? 0.32 : 0.72,
+        seed: `${bp.id}-stripe`,
+      });
+      for (let z = -D * 0.44; z <= D * 0.44; z += 3.2) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.006, 1.5), stripeMat);
+        dash.name = 'road_marking';
+        dash.position.set(0, 0.004, z);
+        dash.receiveShadow = true;
+        group.add(dash);
+      }
+
+      // Raised concrete curbs & sidewalks on both sides (-X and +X)
+      const sidewalkMat = this.matEngine.create({
+        category: 'stone',
+        color: isRain ? '#3C414A' : '#6A6E75',
+        secondaryColor: isRain ? '#2B2F36' : '#565A61',
+        roughness: isRain ? 0.34 : 0.86,
+        clearcoat: isRain ? 0.55 : 0.0,
+        clearcoatRoughness: 0.22,
+        repeat: [3, 10],
+        seed: `${bp.id}-sidewalk`,
+      });
+      sidewalkMat.name = 'street_sidewalk_mat';
+      for (const sx of [-1, 1] as const) {
+        const sw = new THREE.Mesh(createBeveledBoxGeometry(sideWalkW, 0.24, D, 0.012), sidewalkMat);
+        sw.name = sx < 0 ? 'sidewalk_left_floor' : 'sidewalk_right_floor';
+        sw.position.set(sx * (roadW * 0.5 + sideWalkW * 0.5), -0.02, 0);
+        sw.receiveShadow = true;
+        group.add(sw);
+
+        // Urban building facades along outer edge of each sidewalk
+        const isNightStreet =
+          isRain ||
+          (bp.atmosphere?.fogDensity ?? 0) >= 0.02 ||
+          new THREE.Color(bp.atmosphere?.skyZenith ?? '#385C8A').getHSL({ h: 0, s: 0, l: 0 }).l < 0.22;
+
+        const facadeMat = this.matEngine.create({
+          category: 'stone',
+          color: sx < 0 ? '#3E424A' : '#4A433D',
+          secondaryColor: '#292D34',
+          roughness: 0.88,
+          repeat: [4, 3],
+          seed: `${bp.id}-facade-${sx}`,
+        });
+        const winGlassLitMat = this.matEngine.create({
+          category: 'emissive',
+          color: '#FFE3B0',
+          emissive: '#FFBA66',
+          emissiveIntensity: isNightStreet ? 0.52 : 0.04,
+          roughness: 0.15,
+          seed: `${bp.id}-bwin-lit-${sx}`,
+        });
+        const winGlassDarkMat = this.matEngine.create({
+          category: 'metal',
+          color: isNightStreet ? '#131922' : '#213142',
+          metalness: 0.45,
+          roughness: 0.14,
+          seed: `${bp.id}-bwin-dark-${sx}`,
+        });
+
+        const segLen = 6.5;
+        const countB = Math.max(3, Math.floor(D / segLen));
+        for (let bi = 0; bi < countB; bi++) {
+          const bH = 6.5 + hashFloat(bi * 7 + (sx > 0 ? 11 : 3), seed) * 5.5;
+          const bW = Math.max(3.2, sideWalkW * 0.55);
+          const bZ = -D * 0.5 + (bi + 0.5) * (D / countB);
+          const bX = sx * (roadW * 0.5 + sideWalkW - bW * 0.35);
+          const bldg = new THREE.Mesh(createBeveledBoxGeometry(bW, bH, D / countB - 0.35, 0.02), facadeMat);
+          bldg.name = `urban_building_${sx < 0 ? 'L' : 'R'}_${bi}`;
+          bldg.position.set(bX, bH * 0.5, bZ);
+          bldg.castShadow = bldg.receiveShadow = true;
+          group.add(bldg);
+
+          // Architectural windows facing the street (dark reflective glass by day; selective warm interior light at night)
+          const faceX = bX - sx * (bW * 0.5 + 0.015);
+          for (let row = 0; row < 2; row++) {
+            for (let col = -1; col <= 1; col += 2) {
+              if (hashFloat(bi * 19 + row * 5 + col, seed) < 0.28) continue;
+              const isLit = isNightStreet && hashFloat(bi * 31 + row * 11 + col, seed) > 0.42;
+              const win = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.45), isLit ? winGlassLitMat : winGlassDarkMat);
+              win.name = `building_window_${bi}_${row}`;
+              win.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
+              win.position.set(faceX, 1.85 + row * 2.4, bZ + col * 1.45);
+              group.add(win);
+            }
+          }
+        }
+      }
+
+      // Extended urban ground skirt & far corridor backdrop structures so cameras never glimpse empty horizon gaps
+      const groundSkirt = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), roadMat);
+      groundSkirt.name = 'urban_horizon_skirt';
+      groundSkirt.rotation.x = -Math.PI / 2;
+      groundSkirt.position.y = -0.125;
+      groundSkirt.receiveShadow = true;
+      group.add(groundSkirt);
+
+      const farMat = this.matEngine.create({
+        category: 'stone',
+        color: '#2F343D',
+        secondaryColor: '#22262E',
+        roughness: 0.9,
+        repeat: [6, 3],
+        seed: `${bp.id}-farblock`,
+      });
+      for (const endSign of [-1, 1] as const) {
+        const endZ = endSign * (D * 0.5 + 14);
+        for (let bx = -12; bx <= 12; bx += 6) {
+          if (Math.abs(bx) < 2) continue; // Keep road centerline open for distant traffic spawns
+          const fh = 8 + hashFloat(bx + endSign * 17, seed) * 6;
+          const fb = new THREE.Mesh(createBeveledBoxGeometry(5.6, fh, 5.2, 0.02), farMat);
+          fb.name = `urban_far_block_${endSign > 0 ? 'N' : 'S'}_${bx}`;
+          fb.position.set(bx, fh * 0.5 - 0.1, endZ);
+          group.add(fb);
+        }
+      }
     } else if (
       cat === 'indoor' ||
+      cat === 'restaurant' ||
       cat === 'laboratory' ||
       cat === 'hospital' ||
       cat === 'industrial' ||
       cat === 'home' ||
-      cat === 'city' ||
-      cat === 'street' ||
       cat === 'underground'
     ) {
-      // Architectural interior / workshop / lab enclosure with open doorway portals on -Z and +Z
+      // Architectural interior / restaurant / workshop / lab / tunnel enclosure with optional open doorway portals
       const isCleanLab = cat === 'laboratory' || cat === 'hospital';
+      const isRest = cat === 'restaurant';
+      const isUnder = cat === 'underground';
       const floorMat = this.matEngine.create({
-        category: isCleanLab ? 'stone' : cat === 'home' ? 'wood' : 'stone',
-        color: isCleanLab ? '#727C88' : cat === 'home' ? '#7E5A3C' : '#4C5259',
-        roughness: isCleanLab ? 0.78 : undefined,
+        category: isCleanLab ? 'stone' : cat === 'home' || isRest ? 'wood' : 'stone',
+        color: isCleanLab ? '#727C88' : isRest ? '#5C3C26' : cat === 'home' ? '#7E5A3C' : '#3C4148',
+        roughness: isCleanLab ? 0.78 : isRest ? 0.68 : undefined,
         repeat: [4, 4],
         seed: `${bp.id}-floor`,
       });
       const wallMat = this.matEngine.create({
-        category: 'plaster',
-        color: isCleanLab ? '#2D3642' : cat === 'industrial' ? '#565D66' : '#DDD5C8',
-        secondaryColor: isCleanLab ? '#222A34' : cat === 'industrial' ? '#484E56' : '#CFC6B8',
+        category: isUnder ? 'stone' : 'plaster',
+        color: isCleanLab ? '#2D3642' : isRest ? '#C9B398' : cat === 'industrial' ? '#565D66' : isUnder ? '#363A42' : '#DDD5C8',
+        secondaryColor: isCleanLab ? '#222A34' : isRest ? '#A88E72' : cat === 'industrial' ? '#484E56' : '#CFC6B8',
         roughness: 0.9,
         repeat: [3, 1.5],
         seed: `${bp.id}-wall`,
       });
-      const trimMat = this.matEngine.create({ category: 'metal', color: '#333B44', seed: `${bp.id}-trim` });
+      const trimMat = this.matEngine.create({
+        category: isRest ? 'wood' : 'metal',
+        color: isRest ? '#3C2416' : '#333B44',
+        seed: `${bp.id}-trim`,
+      });
 
       const floor = new THREE.Mesh(createBeveledBoxGeometry(W, 0.12, D, 0.005), floorMat);
+      floor.name = 'interior_floor';
       floor.position.set(0, -0.06, 0);
       floor.receiveShadow = true;
       group.add(floor);
@@ -229,9 +378,16 @@ export class WorldBuilder {
       // Left & Right walls
       for (const sx of [-1, 1]) {
         const wall = new THREE.Mesh(createBeveledBoxGeometry(0.18, H, D, 0.005), wallMat);
+        wall.name = sx < 0 ? 'interior_wall_left' : 'interior_wall_right';
         wall.position.set(sx * (W * 0.5), H * 0.5, 0);
         wall.castShadow = wall.receiveShadow = true;
         group.add(wall);
+
+        if (isRest) {
+          const wainscot = new THREE.Mesh(createBeveledBoxGeometry(0.05, 1.05, D - 0.1, 0.004), trimMat);
+          wainscot.position.set(sx * (W * 0.5 - 0.11), 0.525, 0);
+          group.add(wainscot);
+        }
       }
 
       // Front & back walls: cut open doorway portals ONLY where explicitly requested by openPortals
@@ -247,11 +403,13 @@ export class WorldBuilder {
         if (portals.has(portalKey)) {
           for (const sx of [-1, 1]) {
             const panel = new THREE.Mesh(createBeveledBoxGeometry(sideW, H, 0.18, 0.004), wallMat);
+            panel.name = `portal_wall_${portalKey}_${sx < 0 ? 'L' : 'R'}`;
             panel.position.set(sx * (doorW * 0.5 + sideW * 0.5), H * 0.5, sz * (D * 0.5));
             panel.castShadow = panel.receiveShadow = true;
             group.add(panel);
           }
           const header = new THREE.Mesh(createBeveledBoxGeometry(doorW, H - doorH, 0.18, 0.004), wallMat);
+          header.name = `portal_header_${portalKey}`;
           header.position.set(0, doorH + (H - doorH) * 0.5, sz * (D * 0.5));
           header.castShadow = header.receiveShadow = true;
           group.add(header);
@@ -260,15 +418,15 @@ export class WorldBuilder {
           casingTop.position.set(0, doorH, sz * (D * 0.5));
           group.add(casingTop);
         } else {
-          // Solid rear/front architectural wall with framed recessed window or wainscot trim
           const solidWall = new THREE.Mesh(createBeveledBoxGeometry(W, H, 0.18, 0.005), wallMat);
+          solidWall.name = `solid_wall_${portalKey}`;
           solidWall.position.set(0, H * 0.5, sz * (D * 0.5));
           solidWall.castShadow = solidWall.receiveShadow = true;
           group.add(solidWall);
         }
       }
 
-      // Baseboards along walls + framed studio/daylight window on -X wall
+      // Baseboards + framed studio/restaurant window on -X wall
       const baseH = 0.14;
       for (const sx of [-1, 1]) {
         const bb = new THREE.Mesh(createBeveledBoxGeometry(0.04, baseH, D, 0.003), trimMat);
@@ -276,24 +434,38 @@ export class WorldBuilder {
         group.add(bb);
       }
       if (bp.includeWindow !== false) {
-        const winFrame = new THREE.Mesh(createBeveledBoxGeometry(0.08, 1.45, 2.05, 0.004), trimMat);
+        const winFrame = new THREE.Mesh(createBeveledBoxGeometry(0.08, 1.55, 2.35, 0.004), trimMat);
         winFrame.position.set(-W * 0.5 + 0.11, H * 0.52, -D * 0.12);
         group.add(winFrame);
         const winPaneMat = this.matEngine.create({
-          category: 'emissive',
-          color: '#DDF2FF',
-          emissive: '#B6DFFF',
-          emissiveIntensity: 0.45,
-          roughness: 0.1,
+          category: 'metal',
+          color: isRest ? '#5B6A7A' : '#3E5166',
+          metalness: 0.25,
+          roughness: 0.22,
+          emissive: isRest ? '#344150' : '#223142',
+          emissiveIntensity: 0.18,
           seed: `${bp.id}-win`,
         });
-        const winPane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.28), winPaneMat);
+        const winPane = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 1.38), winPaneMat);
         winPane.rotation.y = Math.PI / 2;
         winPane.position.set(-W * 0.5 + 0.155, H * 0.52, -D * 0.12);
         group.add(winPane);
+
+        // Interior window mullions so windows read as architectural frames rather than blank light boxes
+        const vBar = new THREE.Mesh(createBeveledBoxGeometry(0.06, 1.4, 0.06, 0.003), trimMat);
+        vBar.position.set(-W * 0.5 + 0.145, H * 0.52, -D * 0.12);
+        const hBar = new THREE.Mesh(createBeveledBoxGeometry(0.06, 0.06, 2.2, 0.003), trimMat);
+        hBar.position.set(-W * 0.5 + 0.145, H * 0.52, -D * 0.12);
+        group.add(vBar, hBar);
       }
 
-      // Structural ceiling beams
+      // Structural ceiling slab + beams (prevents exposed sky gaps in upward/low-angle shots)
+      const ceiling = new THREE.Mesh(createBeveledBoxGeometry(W, 0.12, D, 0.004), wallMat);
+      ceiling.name = 'interior_ceiling';
+      ceiling.position.set(0, H + 0.04, 0);
+      ceiling.receiveShadow = true;
+      group.add(ceiling);
+
       for (let i = -1; i <= 1; i++) {
         const beam = new THREE.Mesh(createBeveledBoxGeometry(W, 0.14, 0.22, 0.005), trimMat);
         beam.position.set(0, H - 0.07, i * (D * 0.28));

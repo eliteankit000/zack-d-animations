@@ -7,6 +7,7 @@
 
 export type EnvironmentCategory =
   | 'indoor'
+  | 'restaurant'
   | 'outdoor'
   | 'city'
   | 'forest'
@@ -69,6 +70,7 @@ export function detectEnvironmentCategory(description: string): EnvironmentCateg
     ['desert', /\b(desert|dune|sand|arid|sahara)\b/i],
     ['laboratory', /\b(lab|laboratory|cleanroom|research room|microscope room)\b/i],
     ['hospital', /\b(hospital|clinic|operating room|ward|icu)\b/i],
+    ['restaurant', /\b(restaurant|cafe|bistro|diner|dining room|eatery)\b/i],
     ['industrial', /\b(workshop|factory|industrial|foundry|hangar|machine shop)\b/i],
     ['city', /\b(city|downtown|skyline|urban|metropolis)\b/i],
     ['street', /\b(street|road|alley|sidewalk|avenue)\b/i],

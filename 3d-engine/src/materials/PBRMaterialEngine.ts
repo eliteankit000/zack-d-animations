@@ -120,18 +120,15 @@ export class PBRMaterialEngine {
 
     switch (spec.category) {
       case 'skin':
-        params.roughness = spec.roughness ?? 0.62;
+        params.roughness = spec.roughness ?? 0.96;
         params.metalness = 0.0;
-        params.sheen = spec.sheen ?? 0.38;
-        params.sheenRoughness = spec.sheenRoughness ?? 0.68;
+        params.sheen = spec.sheen ?? 0.32;
+        params.sheenRoughness = spec.sheenRoughness ?? 0.72;
         params.sheenColor = new THREE.Color(spec.sheenColor ?? '#F5BCA4');
-        params.clearcoat = spec.clearcoat ?? 0.02;
-        params.clearcoatRoughness = spec.clearcoatRoughness ?? 0.7;
+        params.clearcoat = spec.clearcoat ?? 0.0;
+        params.clearcoatRoughness = spec.clearcoatRoughness ?? 0.75;
         params.ior = 1.4;
-        params.thickness = spec.thickness ?? 0.015;
-        params.attenuationColor = new THREE.Color(spec.attenuationColor ?? '#D95E4A');
-        params.attenuationDistance = spec.attenuationDistance ?? 0.012;
-        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.65, spec.normalScale ?? 0.65);
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.55, spec.normalScale ?? 0.55);
         break;
 
       case 'metal':
@@ -161,13 +158,13 @@ export class PBRMaterialEngine {
         break;
 
       case 'fabric':
-        params.roughness = spec.roughness ?? 0.88;
+        params.roughness = spec.roughness ?? 0.98;
         params.metalness = 0.0;
         params.clearcoat = 0.0;
-        params.sheen = spec.sheen ?? 0.78;
-        params.sheenRoughness = spec.sheenRoughness ?? 0.82;
+        params.sheen = spec.sheen ?? 0.65;
+        params.sheenRoughness = spec.sheenRoughness ?? 0.86;
         params.sheenColor = new THREE.Color(spec.sheenColor ?? '#EAE6E0');
-        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.78, spec.normalScale ?? 0.78);
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.68, spec.normalScale ?? 0.68);
         break;
 
       case 'organ-wet':
@@ -183,11 +180,11 @@ export class PBRMaterialEngine {
         break;
 
       case 'wood':
-        params.roughness = spec.roughness ?? 0.62;
+        params.roughness = spec.roughness ?? 0.96;
         params.metalness = 0.0;
-        params.clearcoat = spec.clearcoat ?? 0.15;
-        params.clearcoatRoughness = 0.42;
-        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.6, spec.normalScale ?? 0.6);
+        params.clearcoat = spec.clearcoat ?? 0.08;
+        params.clearcoatRoughness = 0.48;
+        params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.55, spec.normalScale ?? 0.55);
         break;
 
       case 'plaster':
@@ -255,10 +252,10 @@ export class PBRMaterialEngine {
         break;
 
       case 'plastic':
-        params.roughness = spec.roughness ?? 0.56;
+        params.roughness = spec.roughness ?? 0.86;
         params.metalness = spec.metalness ?? 0.0;
-        params.clearcoat = spec.clearcoat ?? 0.08;
-        params.clearcoatRoughness = 0.45;
+        params.clearcoat = spec.clearcoat ?? 0.04;
+        params.clearcoatRoughness = 0.5;
         params.normalScale = new THREE.Vector2(spec.normalScale ?? 0.25, spec.normalScale ?? 0.25);
         break;
 
