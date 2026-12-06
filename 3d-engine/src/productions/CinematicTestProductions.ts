@@ -38,9 +38,12 @@ import { WordTimestampMapper, type ZackdLinesJsonPayload, type ZackdWordJsonItem
 import {
   applyPolishPoliceUniform,
   createArticulatedSedan,
+  createCrystalWaterGlass,
   createForkUtensil,
   createPlatedMeal,
+  wrapCarConceptAsSedan,
 } from './CinematicPropsAndWardrobe.js';
+import { PhotoPBRTextureLoader } from '../materials/PhotoPBRTextureLoader.js';
 
 export type CinematicTestScenarioId =
   | 'testA_restaurant'
@@ -165,6 +168,26 @@ async function addPropOrFallback(options: {
           }
         });
       }
+      if (glbRelPath.includes('WoodenTable_01')) {
+        loaded.scene.traverse((obj) => {
+          if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+            obj.material.roughnessMap = null;
+            obj.material.metalnessMap = null;
+            obj.material.roughness = 0.80;
+            obj.material.metalness = 0.0;
+            obj.material.envMapIntensity = 0.42;
+            obj.material.needsUpdate = true;
+          }
+        });
+      }
+      if (glbRelPath.includes('hanging_picture_frame_01')) {
+        loaded.scene.traverse((obj) => {
+          const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (obj.name.toLowerCase().includes('glass') || mat?.name?.toLowerCase().includes('glass')) {
+            obj.visible = false;
+          }
+        });
+      }
       return world.addObject(blueprint, loaded.scene, {
         clips: loaded.animations,
         fitMode: fitMode ?? 'height',
@@ -174,6 +197,63 @@ async function addPropOrFallback(options: {
     }
   }
   return world.addObject(blueprint);
+}
+
+async function loadGlbTemplateSafe(world: WorldEngine, assetBaseUrl: string, glbRelPath: string, canFetch: boolean): Promise<THREE.Group | undefined> {
+  if (!canFetch) return undefined;
+  try {
+    const loaded = await world.glbLoader.load(`${assetBaseUrl}/${glbRelPath}`);
+    return loaded.scene;
+  } catch {
+    return undefined;
+  }
+}
+
+async function applyEnvironmentPhotoPBR(
+  zoneGroup: THREE.Group,
+  assetBaseUrl: string,
+  canFetch: boolean,
+  mode: 'restaurant' | 'home' | 'street' | 'rain-street'
+): Promise<void> {
+  if (!canFetch) return;
+  const tasks: Array<Promise<unknown>> = [];
+  zoneGroup.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || Array.isArray(obj.material)) return;
+    const n = obj.name.toLowerCase();
+    const mat = obj.material;
+    if (mode === 'restaurant' || mode === 'home') {
+      if (n.includes('interior_floor')) {
+        tasks.push(PhotoPBRTextureLoader.applyToMaterial(assetBaseUrl, 'wooden_floor_02', mat, { repeat: [5, 5], tintHex: '#C7A98B', roughness: 0.74, normalScale: 0.52 }));
+      } else if (n.includes('interior_wall') || n.includes('solid_wall') || n.includes('interior_ceiling')) {
+        tasks.push(PhotoPBRTextureLoader.applyToMaterial(assetBaseUrl, 'white_plaster_rough_01', mat, { repeat: [4, 2], tintHex: mode === 'restaurant' ? '#F3ECE2' : '#EFECE6', roughness: 0.94, normalScale: 0.35 }));
+      }
+    } else {
+      if (n.includes('street_road_surface') || n.includes('urban_horizon_skirt')) {
+        tasks.push(
+          PhotoPBRTextureLoader.applyToMaterial(assetBaseUrl, 'asphalt_02', mat, {
+            repeat: [2, 10],
+            tintHex: mode === 'rain-street' ? '#2A303A' : '#4D525B',
+            roughness: mode === 'rain-street' ? 0.24 : 0.78,
+            normalScale: 0.68,
+          })
+        );
+      } else if (n.includes('sidewalk_')) {
+        tasks.push(
+          PhotoPBRTextureLoader.applyToMaterial(assetBaseUrl, 'brick_pavement_02', mat, {
+            repeat: [3, 12],
+            tintHex: mode === 'rain-street' ? '#4C525C' : '#96999E',
+            roughness: mode === 'rain-street' ? 0.32 : 0.84,
+            normalScale: 0.72,
+          })
+        );
+      } else if (n.includes('urban_building_l')) {
+        tasks.push(PhotoPBRTextureLoader.applyToMaterial(assetBaseUrl, 'red_brick_plaster_patch_02', mat, { repeat: [3, 2], tintHex: mode === 'rain-street' ? '#6B6664' : '#9A8C84', roughness: 0.88, normalScale: 0.75 }));
+      } else if (n.includes('urban_building_r') || n.includes('urban_far_block')) {
+        tasks.push(PhotoPBRTextureLoader.applyToMaterial(assetBaseUrl, 'brick_wall_005', mat, { repeat: [3, 2], tintHex: mode === 'rain-street' ? '#585A62' : '#85807C', roughness: 0.88, normalScale: 0.75 }));
+      }
+    }
+  });
+  await Promise.all(tasks);
 }
 
 function findActiveEvent(events: StoryEvent[], timeSec: number): StoryEvent {
@@ -318,6 +398,9 @@ export async function createScriptDrivenCinematicProduction(
   let authorizedCutTimes: number[] = [];
   const shotTypes: string[] = [];
 
+  // Shared CarConcept template for realistic vehicle traffic when HTTP assets are live
+  const carTrafficTemplate = await loadGlbTemplateSafe(world, assetBaseUrl, 'mechanical/CarConcept.glb', canFetchAssets);
+
   // =====================================================================
   // TEST A: RESTAURANT ("A man is eating food in a restaurant.")
   // =====================================================================
@@ -341,30 +424,31 @@ export async function createScriptDrivenCinematicProduction(
         },
       })
     );
+    await applyEnvironmentPhotoPBR(zone.group, assetBaseUrl, canFetchAssets, 'restaurant');
     PhysicsAnimationBridge.registerEnvironmentObstacles(world.physics, zone.group, 'rest_arch');
 
-    // Warm restaurant practical pendant lights (balanced to prevent bloom blowout)
-    const p1 = world.lighting.addPracticalLight('#FFD29D', 2.0, [0, 2.7, 0], 9);
-    const p2 = world.lighting.addPracticalLight('#FFC788', 1.5, [-3.0, 2.7, -2.5], 8);
-    const p3 = world.lighting.addPracticalLight('#FFC788', 1.4, [2.8, 2.7, -1.5], 8);
+    // Warm restaurant practical pendant & wall sconce lights
+    const p1 = world.lighting.addPracticalLight('#FFD29D', 1.8, [0, 2.7, 0], 9);
+    const p2 = world.lighting.addPracticalLight('#FFC788', 1.4, [-3.0, 2.7, -2.5], 8);
+    const p3 = world.lighting.addPracticalLight('#FFC788', 1.4, [3.2, 2.7, -2.0], 8);
     world.environmentAnim.ambient.registerFlickerLight(p1, 1);
     world.environmentAnim.ambient.registerFlickerLight(p2, 2);
 
     world.lighting.evaluateState(
       {
         keyTemperatureK: 3400,
-        keyIntensity: 1.25,
+        keyIntensity: 1.18,
         fillIntensity: 0.42,
         rimIntensity: 0.78,
-        hemiIntensity: 0.38,
-        envIntensity: 0.42,
+        hemiIntensity: 0.4,
+        envIntensity: 0.4,
         exposure: 0.88,
       },
       new THREE.Vector3(0, 1.0, -0.35),
       world.scene
     );
 
-    // Hero dining table & chair + tableware
+    // Hero dining table (clamp excessive tabletop wood glare) & chair + gourmet tableware
     const table = await addPropOrFallback({
       world,
       assetBaseUrl,
@@ -377,6 +461,16 @@ export async function createScriptDrivenCinematicProduction(
         dimensionsM: [1.3, 0.76, 0.9],
         initialTransform: { position: [0, 0, 0.05], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
       }),
+    });
+    table.group.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) {
+        o.material.roughnessMap = null;
+        o.material.metalnessMap = null;
+        o.material.roughness = 0.78;
+        o.material.metalness = 0.0;
+        o.material.envMapIntensity = 0.55;
+        o.material.needsUpdate = true;
+      }
     });
     const chair = await addPropOrFallback({
       world,
@@ -426,10 +520,10 @@ export async function createScriptDrivenCinematicProduction(
     world.objects.set(fork.id, fork);
     world.scene.add(fork.group);
 
-    const waterGlass = world.addObject(
+    const waterGlass = createCrystalWaterGlass(
       createObjectBlueprint({
         id: 'water_glass',
-        name: 'Water Glass',
+        name: 'Crystal Water Glass',
         category: 'everyday',
         subcategory: 'container',
         dimensionsM: [0.075, 0.13, 0.075],
@@ -437,8 +531,8 @@ export async function createScriptDrivenCinematicProduction(
         initialTransform: { position: [0.22, 0.76, -0.1], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
       })
     );
-    waterGlass.group.userData.isPrimitivePlaceholder = false;
-    waterGlass.assetSource = 'specialized-parametric';
+    world.objects.set(waterGlass.id, waterGlass);
+    world.scene.add(waterGlass.group);
 
     await addPropOrFallback({
       world,
@@ -450,7 +544,147 @@ export async function createScriptDrivenCinematicProduction(
         category: 'everyday',
         subcategory: 'container',
         dimensionsM: [0.16, 0.32, 0.16],
-        initialTransform: { position: [-0.32, 0.76, 0.16], rotationEuler: [0, 0.4, 0], scale: [1, 1, 1] },
+        initialTransform: { position: [-0.46, 0.76, 0.14], rotationEuler: [0, 0.4, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/brass_candleholders.glb',
+      blueprint: createObjectBlueprint({
+        id: 'table_candle',
+        name: 'Table Brass Candelabra',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.16, 0.34, 0.16],
+        initialTransform: { position: [-0.48, 0.76, 0.16], rotationEuler: [0, 0.25, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/GlassVaseFlowers.glb',
+      blueprint: createObjectBlueprint({
+        id: 'table_flowers',
+        name: 'Table Floral Centerpiece',
+        category: 'natural',
+        subcategory: 'tree',
+        dimensionsM: [0.16, 0.24, 0.16],
+        initialTransform: { position: [-0.84, 0.76, 0.24], rotationEuler: [0, 0.35, 0], scale: [0.65, 0.65, 0.65] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/croissant.glb',
+      blueprint: createObjectBlueprint({
+        id: 'bread_croissant',
+        name: 'Artisan Croissant',
+        category: 'everyday',
+        subcategory: 'food',
+        dimensionsM: [0.11, 0.055, 0.08],
+        initialTransform: { position: [0.24, 0.76, -0.26], rotationEuler: [0, -0.4, 0], scale: [1, 1, 1] },
+      }),
+    });
+
+    // Rich Restaurant Room Architecture: Chandelier, Sconces, Menu Board, Art Frames, Wine Cabinet, Bar Stools, Palms
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/Chandelier_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'rest_chandelier',
+        name: 'Restaurant Chandelier',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.95, 0.9, 0.95],
+        initialTransform: { position: [0, 3.2, 0], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    for (const [si, sx, sy, sz, ry] of [
+      ['sconce_r1', 5.82, 2.25, -2.5, -Math.PI / 2],
+      ['sconce_r2', 5.82, 2.25, 2.0, -Math.PI / 2],
+      ['sconce_b1', 0.0, 2.25, -5.82, 0],
+    ] as Array<[string, number, number, number, number]>) {
+      await addPropOrFallback({
+        world,
+        assetBaseUrl,
+        glbRelPath: 'interior/industrial_wall_sconce.glb',
+        blueprint: createObjectBlueprint({
+          id: si,
+          name: 'Wall Sconce',
+          category: 'everyday',
+          subcategory: 'furniture',
+          dimensionsM: [0.25, 0.35, 0.28],
+          initialTransform: { position: [sx, sy, sz], rotationEuler: [0, ry, 0], scale: [1, 1, 1] },
+        }),
+      });
+    }
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/standing_chalkboard_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'rest_menu_board',
+        name: 'Menu Chalkboard',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.65, 1.35, 0.55],
+        initialTransform: { position: [3.8, 0, -4.6], rotationEuler: [0, -0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/hanging_picture_frame_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'rest_art_r',
+        name: 'Wall Art Right',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.85, 0.65, 0.08],
+        initialTransform: { position: [5.85, 2.0, -0.2], rotationEuler: [0, -Math.PI / 2, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'thriller/vintage_cabinet_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'rest_bar_cabinet',
+        name: 'Bar Sideboard Cabinet',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.9, 1.45, 0.6],
+        initialTransform: { position: [4.6, 0, 2.2], rotationEuler: [0, -Math.PI / 2, 0], scale: [1, 1, 1] },
+      }),
+    });
+    for (const bz of [1.65, 2.75]) {
+      await addPropOrFallback({
+        world,
+        assetBaseUrl,
+        glbRelPath: 'interior/bar_chair_round_01.glb',
+        blueprint: createObjectBlueprint({
+          id: `rest_stool_${bz}`,
+          name: 'Bar Stool',
+          category: 'everyday',
+          subcategory: 'furniture',
+          dimensionsM: [0.46, 0.78, 0.46],
+          initialTransform: { position: [3.7, 0, bz], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+        }),
+      });
+    }
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/pachira_aquatica_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'rest_palm',
+        name: 'Indoor Parlor Palm',
+        category: 'natural',
+        subcategory: 'tree',
+        dimensionsM: [0.85, 1.55, 0.85],
+        initialTransform: { position: [-4.5, 0, 2.8], rotationEuler: [0, 0.4, 0], scale: [1, 1, 1] },
       }),
     });
     await addPropOrFallback({
@@ -467,7 +701,7 @@ export async function createScriptDrivenCinematicProduction(
       }),
     });
 
-    // Background dining table + 2 chairs + hanging lamps
+    // Background dining tables + chairs + dishes + teacup
     await addPropOrFallback({
       world,
       assetBaseUrl,
@@ -479,6 +713,32 @@ export async function createScriptDrivenCinematicProduction(
         subcategory: 'furniture',
         dimensionsM: [1.3, 0.76, 0.9],
         initialTransform: { position: [-3.1, 0, -2.5], rotationEuler: [0, 0.25, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/IridescentDishWithOlives.glb',
+      blueprint: createObjectBlueprint({
+        id: 'bg_dish_1',
+        name: 'Appetizer Olive Dish',
+        category: 'everyday',
+        subcategory: 'food',
+        dimensionsM: [0.24, 0.08, 0.24],
+        initialTransform: { position: [-3.1, 0.76, -2.5], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/DiffuseTransmissionTeacup.glb',
+      blueprint: createObjectBlueprint({
+        id: 'bg_teacup_1',
+        name: 'Porcelain Teacup',
+        category: 'everyday',
+        subcategory: 'container',
+        dimensionsM: [0.1, 0.09, 0.1],
+        initialTransform: { position: [-2.75, 0.76, -2.35], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
       }),
     });
     await addPropOrFallback({
@@ -510,14 +770,40 @@ export async function createScriptDrivenCinematicProduction(
     await addPropOrFallback({
       world,
       assetBaseUrl,
+      glbRelPath: 'interior/dining_table.glb',
+      blueprint: createObjectBlueprint({
+        id: 'bg_table_2',
+        name: 'Background Right Table',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.4, 0.76, 0.9],
+        initialTransform: { position: [3.2, 0, -2.0], rotationEuler: [0, -0.15, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/dining_chair_02.glb',
+      blueprint: createObjectBlueprint({
+        id: 'bg_chair_2a',
+        name: 'Background Chair 2A',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.55, 0.88, 0.55],
+        initialTransform: { position: [3.2, 0, -2.65], rotationEuler: [0, -0.15, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
       glbRelPath: 'thriller/hanging_industrial_lamp.glb',
       blueprint: createObjectBlueprint({
-        id: 'rest_lamp_center',
-        name: 'Pendant Lamp',
+        id: 'rest_lamp_side',
+        name: 'Side Pendant Lamp',
         category: 'everyday',
         subcategory: 'furniture',
         dimensionsM: [0.45, 0.65, 0.45],
-        initialTransform: { position: [0, 2.85, 0], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+        initialTransform: { position: [-3.1, 2.85, -2.5], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
       }),
     });
 
@@ -681,8 +967,22 @@ export async function createScriptDrivenCinematicProduction(
         },
       })
     );
+    await applyEnvironmentPhotoPBR(zone.group, assetBaseUrl, canFetchAssets, 'street');
     PhysicsAnimationBridge.registerEnvironmentObstacles(world.physics, zone.group, 'street_arch');
 
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/modular_fire_escape.glb',
+      blueprint: createObjectBlueprint({
+        id: 'polish_fire_escape',
+        name: 'Street Fire Escape',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.6, 5.2, 2.2],
+        initialTransform: { position: [-6.65, 1.8, 3.2], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
     await addPropOrFallback({
       world,
       assetBaseUrl,
@@ -692,8 +992,60 @@ export async function createScriptDrivenCinematicProduction(
         name: 'Street Lamp',
         category: 'everyday',
         subcategory: 'furniture',
-        dimensionsM: [0.6, 4.2, 0.6],
-        initialTransform: { position: [-3.9, 0, -2.0], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+        dimensionsM: [0.6, 3.9, 0.6],
+        initialTransform: { position: [-3.9, 0, -4.6], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/water_manhole_cover.glb',
+      blueprint: createObjectBlueprint({
+        id: 'street_manhole_1',
+        name: 'Street Manhole Cover',
+        category: 'everyday',
+        subcategory: 'tool',
+        dimensionsM: [0.75, 0.04, 0.75],
+        initialTransform: { position: [-1.8, 0.005, 1.4], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/utility_box_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'street_utility_1',
+        name: 'Sidewalk Electrical Box',
+        category: 'everyday',
+        subcategory: 'container',
+        dimensionsM: [0.75, 1.15, 0.45],
+        initialTransform: { position: [-6.4, 0, -5.2], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/tree_small_02.glb',
+      blueprint: createObjectBlueprint({
+        id: 'street_tree_1',
+        name: 'Sidewalk Linden Tree',
+        category: 'natural',
+        subcategory: 'tree',
+        dimensionsM: [2.6, 4.8, 2.6],
+        initialTransform: { position: [4.2, 0, -5.2], rotationEuler: [0, 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/concrete_road_barrier_02.glb',
+      blueprint: createObjectBlueprint({
+        id: 'street_barrier_1',
+        name: 'Road Curb Barrier',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.8, 0.8, 0.55],
+        initialTransform: { position: [-3.55, 0, -8.0], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
       }),
     });
     await addPropOrFallback({
@@ -780,7 +1132,7 @@ export async function createScriptDrivenCinematicProduction(
       yawRad: Math.PI,
       cycleDurationSec: 12,
     });
-    world.environmentAnim.ambient.addDistantTrafficCar(1.6, -16, 18, 5.5, 1.5);
+    world.environmentAnim.ambient.addDistantTrafficCar(1.6, -16, 18, 5.5, 1.5, carTrafficTemplate);
 
     const catchTime = 5.35;
     const suspectZAt = (t: number): number => {
@@ -923,8 +1275,9 @@ export async function createScriptDrivenCinematicProduction(
         },
       })
     );
+    await applyEnvironmentPhotoPBR(zone.group, assetBaseUrl, canFetchAssets, 'home');
     PhysicsAnimationBridge.registerEnvironmentObstacles(world.physics, zone.group, 'conv_arch');
-    world.lighting.addPracticalLight('#FFD298', 2.1, [-1.6, 2.5, -1.2], 9);
+    world.lighting.addPracticalLight('#FFD298', 1.9, [-1.8, 1.35, -2.2], 8);
     world.lighting.evaluateState(
       {
         keyTemperatureK: 3600,
@@ -939,6 +1292,113 @@ export async function createScriptDrivenCinematicProduction(
       world.scene
     );
 
+    // Woven area rug grounding the living-room conversation stage
+    const rugMat = world.matEngine.create({
+      category: 'fabric',
+      color: '#5B4B41',
+      secondaryColor: '#3C302A',
+      roughness: 0.94,
+      sheen: 0.06,
+      repeat: [4, 3],
+      seed: 'conv-rug',
+    });
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.014, 2.3), rugMat);
+    rug.name = 'living_room_area_rug';
+    rug.position.set(0, 0.007, 0);
+    rug.receiveShadow = true;
+    world.scene.add(rug);
+
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/sofa_02.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_sofa',
+        name: 'Living Room Sofa',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [2.1, 0.88, 0.95],
+        initialTransform: { position: [0.0, 0, -2.5], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/wooden_bookshelf_worn.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_bookshelf',
+        name: 'Wooden Bookshelf',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.3, 1.9, 0.45],
+        initialTransform: { position: [-4.15, 0, 1.6], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/book_encyclopedia_set_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_books',
+        name: 'Side Table Books',
+        category: 'everyday',
+        subcategory: 'tool',
+        dimensionsM: [0.35, 0.25, 0.25],
+        initialTransform: { position: [-2.15, 0.76, -2.6], rotationEuler: [0, 0.3, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/desk_lamp_arm_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_lamp',
+        name: 'Warm Table Lamp',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.35, 0.52, 0.35],
+        initialTransform: { position: [-1.85, 0.76, -2.35], rotationEuler: [0, -0.4, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/mantel_clock_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_clock',
+        name: 'Mantel Clock',
+        category: 'everyday',
+        subcategory: 'tool',
+        dimensionsM: [0.32, 0.34, 0.16],
+        initialTransform: { position: [-3.9, 1.55, -1.2], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/hanging_picture_frame_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_wall_art',
+        name: 'Framed Wall Art',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [0.85, 0.65, 0.08],
+        initialTransform: { position: [0.2, 2.05, -4.78], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'interior/pachira_aquatica_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'conv_plant',
+        name: 'Indoor Room Plant',
+        category: 'natural',
+        subcategory: 'tree',
+        dimensionsM: [0.8, 1.45, 0.8],
+        initialTransform: { position: [3.6, 0, -3.4], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
     await addPropOrFallback({
       world,
       assetBaseUrl,
@@ -1091,6 +1551,7 @@ export async function createScriptDrivenCinematicProduction(
         },
       })
     );
+    await applyEnvironmentPhotoPBR(zone.group, assetBaseUrl, canFetchAssets, 'street');
     PhysicsAnimationBridge.registerEnvironmentObstacles(world.physics, zone.group, 'car_street');
     world.lighting.evaluateState(
       {
@@ -1102,10 +1563,23 @@ export async function createScriptDrivenCinematicProduction(
         envIntensity: 0.48,
         exposure: 0.9,
       },
-      new THREE.Vector3(-1.8, 1.0, -4.5),
+      new THREE.Vector3(1.2, 1.0, -4.5),
       world.scene
     );
 
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/modular_fire_escape.glb',
+      blueprint: createObjectBlueprint({
+        id: 'car_fire_escape',
+        name: 'Street Fire Escape',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.6, 5.2, 2.2],
+        initialTransform: { position: [-6.65, 1.8, -3.5], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
     await addPropOrFallback({
       world,
       assetBaseUrl,
@@ -1115,8 +1589,34 @@ export async function createScriptDrivenCinematicProduction(
         name: 'Curb Streetlamp',
         category: 'everyday',
         subcategory: 'furniture',
-        dimensionsM: [0.6, 4.2, 0.6],
-        initialTransform: { position: [-6.2, 0, -9.2], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+        dimensionsM: [0.6, 3.9, 0.6],
+        initialTransform: { position: [3.85, 0, 4.5], rotationEuler: [0, Math.PI, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/tree_small_02.glb',
+      blueprint: createObjectBlueprint({
+        id: 'car_street_tree',
+        name: 'Curb Tree',
+        category: 'natural',
+        subcategory: 'tree',
+        dimensionsM: [2.5, 4.6, 2.5],
+        initialTransform: { position: [-4.5, 0, 2.5], rotationEuler: [0, 0.8, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/water_manhole_cover.glb',
+      blueprint: createObjectBlueprint({
+        id: 'car_manhole',
+        name: 'Road Manhole',
+        category: 'everyday',
+        subcategory: 'tool',
+        dimensionsM: [0.75, 0.04, 0.75],
+        initialTransform: { position: [-0.8, 0.005, 0.2], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
       }),
     });
     await addPropOrFallback({
@@ -1129,21 +1629,23 @@ export async function createScriptDrivenCinematicProduction(
         category: 'everyday',
         subcategory: 'furniture',
         dimensionsM: [1.65, 0.85, 0.65],
-        initialTransform: { position: [-5.2, 0, -8.5], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+        initialTransform: { position: [5.4, 0, -8.8], rotationEuler: [0, -Math.PI * 0.5, 0], scale: [1, 1, 1] },
       }),
     });
 
-    const sedan = createArticulatedSedan(
-      createObjectBlueprint({
-        id: 'sedan_car',
-        name: 'Articulated Sedan',
-        category: 'mechanical',
-        subcategory: 'vehicle',
-        dimensionsM: [1.84, 1.44, 4.45],
-        initialTransform: { position: [-1.4, 0, -5.0], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
-      }),
-      world.matEngine
-    );
+    // Load Khronos high-detail articulated CarConcept GLB when online; fall back cleanly in Node unit tests
+    const carBlueprint = createObjectBlueprint({
+      id: 'sedan_car',
+      name: 'Articulated Sedan',
+      category: 'mechanical',
+      subcategory: 'vehicle',
+      dimensionsM: [2.14, 1.42, 4.27],
+      initialTransform: { position: carTrafficTemplate ? [1.2, 0, -5.0] : [-1.4, 0, -5.0], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+    });
+    const useConceptCar = Boolean(carTrafficTemplate);
+    const sedan = carTrafficTemplate
+      ? wrapCarConceptAsSedan(carBlueprint, carTrafficTemplate.clone(true), world.matEngine)
+      : createArticulatedSedan(carBlueprint, world.matEngine);
     world.objects.set(sedan.id, sedan);
     world.scene.add(sedan.group);
 
@@ -1160,20 +1662,22 @@ export async function createScriptDrivenCinematicProduction(
     const carZAt = (t: number): number => {
       if (t <= 6.7) return -5.0;
       const u = clamp((t - 6.7) / 2.3, 0, 1);
-      return lerp(-5.0, 11.5, u * u); // Smooth natural vehicle acceleration
+      return lerp(-5.0, 11.5, u * u);
     };
 
+    const carX = useConceptCar ? 1.2 : -1.4;
+    const doorSign = useConceptCar ? -1 : 1; // CarConcept BodyDoorL (+X) opens outward with negative Y rotation
     const doorAngleAt = (t: number): number => {
       if (t < 1.8) return 0;
-      if (t < 3.1) return 0.78 * smootherstep(1.8, 3.1, t);
-      if (t < 4.6) return 0.78;
-      if (t < 5.55) return 0.78 * (1 - smootherstep(4.6, 5.55, t));
+      if (t < 3.1) return doorSign * 0.72 * smootherstep(1.8, 3.1, t);
+      if (t < 4.6) return doorSign * 0.72;
+      if (t < 5.55) return doorSign * 0.72 * (1 - smootherstep(4.6, 5.55, t));
       return 0;
     };
 
     world.animationDirector.bindObjectAnimation(sedan, (t) => {
       const cz = carZAt(t);
-      sedan.group.position.set(-1.4, 0, cz);
+      sedan.group.position.set(carX, 0, cz);
       const dist = Math.max(0, cz - -5.0);
       return {
         doorAngleRad: doorAngleAt(t),
@@ -1182,118 +1686,224 @@ export async function createScriptDrivenCinematicProduction(
       };
     });
 
-    world.animationDirector.bindCharacter(driver, (t) => {
-      const cz = carZAt(t);
-      // 0..1.8s walk from sidewalk (-3.9, 0.1, -6.4) to comfortable door-handle grip stance (-2.62, 0, -5.22)
-      if (t < 1.8) {
+    if (useConceptCar) {
+      // Driver walks from +X sidewalk (4.2, 0.1, -6.4) up to BodyDoorLHandle01 (x=2.48, z=-5.55), pulls door open, climbs into center seat
+      world.animationDirector.bindCharacter(driver, (t) => {
+        const cz = carZAt(t);
+        if (t < 1.8) {
+          return {
+            locomotion: {
+              type: 'walk',
+              speedClass: 'walk',
+              strideLengthM: 1.36,
+              startPos: [4.2, 0.1, -6.4],
+              endPos: [2.46, 0.0, -5.58],
+              startTime: 0,
+              endTime: 1.8,
+            },
+            clipName: 'walk',
+            groundY: t < 0.7 ? 0.1 : 0.0,
+            lookAtWorld: [1.95, 1.15, -5.45],
+            expression: { emotions: { concentration: 0.45 } },
+          };
+        }
+        if (t < 3.15) {
+          const turnU = smootherstep(1.8, 2.2, t);
+          return {
+            position: [2.46, 0, -5.58],
+            yaw: lerp(-0.55, -0.35, turnU),
+            locomotion: { type: 'idle' },
+            clipName: 'idle',
+            groundY: 0,
+            lookAtWorld: [1.95, 1.15, -5.4],
+            expression: { emotions: { concentration: 0.55 } },
+          };
+        }
+        if (t < 4.65) {
+          const enterU = smootherstep(3.15, 4.65, t);
+          const px = lerp(2.46, carX, enterU);
+          const pz = lerp(-5.58, cz + 0.14, enterU);
+          const yaw = lerp(-0.35, 0, smootherstep(3.4, 4.5, t));
+          return {
+            position: [px, 0, pz],
+            yaw,
+            locomotion: { type: 'sit' },
+            clipName: 'idle',
+            disableGroundClamp: true,
+            pose: {
+              hipsOffset: [0, lerp(-0.08, -0.36, enterU), 0],
+              spineRotation: [Math.sin(enterU * Math.PI) * 0.16, 0, 0],
+            },
+            groundY: lerp(0.05, 0.27, enterU),
+            lookAtWorld: [carX, 0.95, cz + 3.0],
+            expression: { emotions: { concentration: 0.6 } },
+          };
+        }
         return {
-          locomotion: {
-            type: 'walk',
-            speedClass: 'walk',
-            strideLengthM: 1.36,
-            startPos: [-3.9, 0.1, -6.4],
-            endPos: [-2.62, 0.0, -5.22],
-            startTime: 0,
-            endTime: 1.8,
-          },
-          clipName: 'walk',
-          groundY: t < 0.7 ? 0.1 : 0.0,
-          lookAtWorld: [-2.3, 0.86, -5.2],
-          expression: { emotions: { concentration: 0.45 } },
-        };
-      }
-      // 1.8..3.15s stand beside outward-swinging door & pull door handle open within comfortable arm reach
-      if (t < 3.15) {
-        const turnU = smootherstep(1.8, 2.2, t);
-        return {
-          position: [-2.62, 0, -5.22],
-          yaw: lerp(0.55, 0.25, turnU),
-          locomotion: { type: 'idle' },
-          clipName: 'idle',
-          groundY: 0,
-          lookAtWorld: [-2.3, 0.86, -5.05],
-          expression: { emotions: { concentration: 0.55 } },
-        };
-      }
-      // 3.15..4.65s step cleanly inside open doorway & settle down onto driver seat
-      if (t < 4.65) {
-        const enterU = smootherstep(3.15, 4.65, t);
-        const px = lerp(-2.62, -1.8, enterU);
-        const pz = lerp(-5.22, cz - 0.14, enterU);
-        const yaw = lerp(0.25, 0, smootherstep(3.4, 4.5, t));
-        return {
-          position: [px, 0, pz],
-          yaw,
+          position: [carX, 0.02, cz + 0.14],
+          yaw: 0,
           locomotion: { type: 'sit' },
           clipName: 'idle',
           disableGroundClamp: true,
           pose: {
-            hipsOffset: [0, lerp(-0.08, -0.38, enterU), 0],
-            spineRotation: [Math.sin(enterU * Math.PI) * 0.22, 0, 0],
+            hipsOffset: [0, -0.36, 0],
+            spineRotation: [-0.04, 0, 0],
           },
-          groundY: lerp(0.05, 0.43, enterU),
-          lookAtWorld: [-1.8, 0.95, cz + 2.0],
-          expression: { emotions: { concentration: 0.6 } },
+          groundY: 0.27,
+          lookAtWorld: [carX, 1.0, cz + 12.0],
+          expression: { emotions: { concentration: 0.7, confidence: 0.3 } },
         };
-      }
-      // 4.65..9.0s seated inside cabin (feet resting inside cabin floorpan at y=0.43, hands grip wheel once door shuts)
-      return {
-        position: [-1.8, 0.02, cz - 0.14],
-        yaw: 0,
-        locomotion: { type: 'sit' },
-        clipName: 'idle',
-        disableGroundClamp: true,
-        pose: {
-          hipsOffset: [0, -0.38, 0],
-          spineRotation: [0.04, 0, 0],
-        },
-        groundY: 0.43,
-        lookAtWorld: [-1.8, 1.0, cz + 12.0],
-        expression: { emotions: { concentration: 0.7, confidence: 0.3 } },
-      };
-    });
+      });
 
-    // Attach right hand to outward-swinging door handle [1.85..3.45s] and both hands to steering wheel after door closes [5.55..9.0s]
-    world.animationDirector.addCustomEvaluator((t) => {
-      const doorHandle = sedan.parts.get('doorHandle');
-      const wheel = sedan.parts.get('steeringWheel');
-      if (t >= 1.85 && t < 3.45 && doorHandle) {
-        doorHandle.updateWorldMatrix(true, false);
-        const handleWorld = doorHandle.getWorldPosition(new THREE.Vector3());
-        const blend = t < 2.2 ? smootherstep(1.85, 2.2, t) : t > 3.05 ? 1 - smootherstep(3.05, 3.45, t) : 1;
-        if (blend > 0.05) {
-          CharacterInteractionController.operateHingedDoor({
-            char: driver,
-            handleSocketWorld: handleWorld,
-            side: 'R',
-            reachBlend: blend,
-          });
+      world.animationDirector.addCustomEvaluator((t) => {
+        const doorHandle = sedan.parts.get('doorHandle');
+        const wheel = sedan.parts.get('steeringWheel');
+        if (t >= 1.85 && t < 3.45 && doorHandle) {
+          doorHandle.updateWorldMatrix(true, false);
+          const handleWorld = doorHandle.getWorldPosition(new THREE.Vector3());
+          const blend = t < 2.2 ? smootherstep(1.85, 2.2, t) : t > 3.05 ? 1 - smootherstep(3.05, 3.45, t) : 1;
+          if (blend > 0.05) {
+            CharacterInteractionController.operateHingedDoor({
+              char: driver,
+              handleSocketWorld: handleWorld,
+              side: 'L',
+              reachBlend: blend,
+            });
+          }
+        } else if (t >= 5.55 && wheel) {
+          wheel.updateWorldMatrix(true, false);
+          const wheelCenter = wheel.getWorldPosition(new THREE.Vector3());
+          const gripL = wheelCenter.clone().add(new THREE.Vector3(0.13, 0.02, -0.02));
+          const gripR = wheelCenter.clone().add(new THREE.Vector3(-0.13, 0.02, -0.02));
+          IKController.solveArmReach(driver, 'L', gripL, { grip: 'steering-wheel' });
+          IKController.solveArmReach(driver, 'R', gripR, { grip: 'steering-wheel' });
         }
-      } else if (t >= 5.55 && wheel) {
-        wheel.updateWorldMatrix(true, false);
-        const wheelCenter = wheel.getWorldPosition(new THREE.Vector3());
-        const gripL = wheelCenter.clone().add(new THREE.Vector3(0.14, 0.02, -0.02));
-        const gripR = wheelCenter.clone().add(new THREE.Vector3(-0.14, 0.02, -0.02));
-        IKController.solveArmReach(driver, 'L', gripL, { grip: 'steering-wheel' });
-        IKController.solveArmReach(driver, 'R', gripR, { grip: 'steering-wheel' });
-      }
-    });
+      });
 
-    authorizedCutTimes = [1.8, 3.3, 5.4, 6.8];
-    shotTypes.push('establishing', 'medium-wide', 'medium', 'medium-close-up', 'tracking');
-    waypoints = [
-      { time: 0.0, position: [-5.6, 1.85, -1.5], lookAt: [-2.4, 0.95, -5.2], focalLengthMm: 24 },
-      { time: 1.78, position: [-4.9, 1.7, -2.1], lookAt: [-2.4, 0.95, -5.1], focalLengthMm: 24 },
-      { time: 1.82, position: [-3.95, 1.48, -3.2], lookAt: [-2.25, 1.05, -5.0], focalLengthMm: 35 },
-      { time: 3.28, position: [-3.65, 1.42, -3.6], lookAt: [-2.2, 1.05, -5.0], focalLengthMm: 35 },
-      { time: 3.32, position: [-3.35, 1.38, -6.35], lookAt: [-1.85, 0.96, -5.05], focalLengthMm: 50 },
-      { time: 5.38, position: [-3.15, 1.32, -6.15], lookAt: [-1.8, 0.95, -5.0], focalLengthMm: 50 },
-      { time: 5.42, position: [-2.95, 1.25, -3.15], lookAt: [-1.75, 0.96, -4.7], focalLengthMm: 50 },
-      { time: 6.78, position: [-3.1, 1.28, -3.25], lookAt: [-1.7, 0.95, -4.6], focalLengthMm: 50 },
-      { time: 6.82, position: [-4.4, 1.52, carZAt(6.82) + 2.4], lookAt: [-1.4, 0.85, carZAt(6.82)], focalLengthMm: 35 },
-      { time: 7.9, position: [-4.5, 1.58, carZAt(7.9) + 1.4], lookAt: [-1.4, 0.85, carZAt(7.9)], focalLengthMm: 35 },
-      { time: 9.0, position: [-4.7, 1.7, carZAt(9.0) - 2.6], lookAt: [-1.4, 0.85, carZAt(9.0) + 0.5], focalLengthMm: 35 },
-    ];
+      authorizedCutTimes = [1.8, 3.3, 5.4, 6.8];
+      shotTypes.push('establishing', 'medium-wide', 'medium', 'medium-close-up', 'tracking');
+      waypoints = [
+        { time: 0.0, position: [5.2, 1.85, -1.6], lookAt: [2.2, 0.95, -5.2], focalLengthMm: 24 },
+        { time: 1.78, position: [4.6, 1.7, -2.2], lookAt: [2.0, 0.95, -5.1], focalLengthMm: 24 },
+        { time: 1.82, position: [3.85, 1.48, -3.5], lookAt: [2.05, 1.05, -5.1], focalLengthMm: 35 },
+        { time: 3.28, position: [3.55, 1.42, -3.8], lookAt: [2.0, 1.05, -5.0], focalLengthMm: 35 },
+        { time: 3.32, position: [3.4, 1.44, -6.45], lookAt: [1.3, 0.92, -5.05], focalLengthMm: 50 },
+        { time: 5.38, position: [3.15, 1.38, -6.2], lookAt: [1.2, 0.92, -5.0], focalLengthMm: 50 },
+        { time: 5.42, position: [2.95, 1.32, -2.85], lookAt: [1.2, 0.9, -4.5], focalLengthMm: 50 },
+        { time: 6.78, position: [3.1, 1.34, -2.95], lookAt: [1.2, 0.9, -4.4], focalLengthMm: 50 },
+        { time: 6.82, position: [4.35, 1.54, carZAt(6.82) + 2.4], lookAt: [1.2, 0.8, carZAt(6.82)], focalLengthMm: 35 },
+        { time: 7.9, position: [4.45, 1.6, carZAt(7.9) + 1.4], lookAt: [1.2, 0.8, carZAt(7.9)], focalLengthMm: 35 },
+        { time: 9.0, position: [4.65, 1.7, carZAt(9.0) - 2.6], lookAt: [1.2, 0.8, carZAt(9.0) + 0.5], focalLengthMm: 35 },
+      ];
+    } else {
+      world.animationDirector.bindCharacter(driver, (t) => {
+        const cz = carZAt(t);
+        if (t < 1.8) {
+          return {
+            locomotion: {
+              type: 'walk',
+              speedClass: 'walk',
+              strideLengthM: 1.36,
+              startPos: [-3.9, 0.1, -6.4],
+              endPos: [-2.62, 0.0, -5.22],
+              startTime: 0,
+              endTime: 1.8,
+            },
+            clipName: 'walk',
+            groundY: t < 0.7 ? 0.1 : 0.0,
+            lookAtWorld: [-2.3, 0.86, -5.2],
+            expression: { emotions: { concentration: 0.45 } },
+          };
+        }
+        if (t < 3.15) {
+          const turnU = smootherstep(1.8, 2.2, t);
+          return {
+            position: [-2.62, 0, -5.22],
+            yaw: lerp(0.55, 0.25, turnU),
+            locomotion: { type: 'idle' },
+            clipName: 'idle',
+            groundY: 0,
+            lookAtWorld: [-2.3, 0.86, -5.05],
+            expression: { emotions: { concentration: 0.55 } },
+          };
+        }
+        if (t < 4.65) {
+          const enterU = smootherstep(3.15, 4.65, t);
+          const px = lerp(-2.62, -1.8, enterU);
+          const pz = lerp(-5.22, cz - 0.14, enterU);
+          const yaw = lerp(0.25, 0, smootherstep(3.4, 4.5, t));
+          return {
+            position: [px, 0, pz],
+            yaw,
+            locomotion: { type: 'sit' },
+            clipName: 'idle',
+            disableGroundClamp: true,
+            pose: {
+              hipsOffset: [0, lerp(-0.08, -0.38, enterU), 0],
+              spineRotation: [Math.sin(enterU * Math.PI) * 0.22, 0, 0],
+            },
+            groundY: lerp(0.05, 0.43, enterU),
+            lookAtWorld: [-1.8, 0.95, cz + 2.0],
+            expression: { emotions: { concentration: 0.6 } },
+          };
+        }
+        return {
+          position: [-1.8, 0.02, cz - 0.14],
+          yaw: 0,
+          locomotion: { type: 'sit' },
+          clipName: 'idle',
+          disableGroundClamp: true,
+          pose: {
+            hipsOffset: [0, -0.38, 0],
+            spineRotation: [0.04, 0, 0],
+          },
+          groundY: 0.43,
+          lookAtWorld: [-1.8, 1.0, cz + 12.0],
+          expression: { emotions: { concentration: 0.7, confidence: 0.3 } },
+        };
+      });
+
+      world.animationDirector.addCustomEvaluator((t) => {
+        const doorHandle = sedan.parts.get('doorHandle');
+        const wheel = sedan.parts.get('steeringWheel');
+        if (t >= 1.85 && t < 3.45 && doorHandle) {
+          doorHandle.updateWorldMatrix(true, false);
+          const handleWorld = doorHandle.getWorldPosition(new THREE.Vector3());
+          const blend = t < 2.2 ? smootherstep(1.85, 2.2, t) : t > 3.05 ? 1 - smootherstep(3.05, 3.45, t) : 1;
+          if (blend > 0.05) {
+            CharacterInteractionController.operateHingedDoor({
+              char: driver,
+              handleSocketWorld: handleWorld,
+              side: 'R',
+              reachBlend: blend,
+            });
+          }
+        } else if (t >= 5.55 && wheel) {
+          wheel.updateWorldMatrix(true, false);
+          const wheelCenter = wheel.getWorldPosition(new THREE.Vector3());
+          const gripL = wheelCenter.clone().add(new THREE.Vector3(0.14, 0.02, -0.02));
+          const gripR = wheelCenter.clone().add(new THREE.Vector3(-0.14, 0.02, -0.02));
+          IKController.solveArmReach(driver, 'L', gripL, { grip: 'steering-wheel' });
+          IKController.solveArmReach(driver, 'R', gripR, { grip: 'steering-wheel' });
+        }
+      });
+
+      authorizedCutTimes = [1.8, 3.3, 5.4, 6.8];
+      shotTypes.push('establishing', 'medium-wide', 'medium', 'medium-close-up', 'tracking');
+      waypoints = [
+        { time: 0.0, position: [-5.6, 1.85, -1.5], lookAt: [-2.4, 0.95, -5.2], focalLengthMm: 24 },
+        { time: 1.78, position: [-4.9, 1.7, -2.1], lookAt: [-2.4, 0.95, -5.1], focalLengthMm: 24 },
+        { time: 1.82, position: [-3.95, 1.48, -3.2], lookAt: [-2.25, 1.05, -5.0], focalLengthMm: 35 },
+        { time: 3.28, position: [-3.65, 1.42, -3.6], lookAt: [-2.2, 1.05, -5.0], focalLengthMm: 35 },
+        { time: 3.32, position: [-3.35, 1.38, -6.35], lookAt: [-1.85, 0.96, -5.05], focalLengthMm: 50 },
+        { time: 5.38, position: [-3.15, 1.32, -6.15], lookAt: [-1.8, 0.95, -5.0], focalLengthMm: 50 },
+        { time: 5.42, position: [-2.95, 1.25, -3.15], lookAt: [-1.75, 0.96, -4.7], focalLengthMm: 50 },
+        { time: 6.78, position: [-3.1, 1.28, -3.25], lookAt: [-1.7, 0.95, -4.6], focalLengthMm: 50 },
+        { time: 6.82, position: [-4.4, 1.52, carZAt(6.82) + 2.4], lookAt: [-1.4, 0.85, carZAt(6.82)], focalLengthMm: 35 },
+        { time: 7.9, position: [-4.5, 1.58, carZAt(7.9) + 1.4], lookAt: [-1.4, 0.85, carZAt(7.9)], focalLengthMm: 35 },
+        { time: 9.0, position: [-4.7, 1.7, carZAt(9.0) - 2.6], lookAt: [-1.4, 0.85, carZAt(9.0) + 0.5], focalLengthMm: 35 },
+      ];
+    }
   }
 
   // =====================================================================
@@ -1317,10 +1927,99 @@ export async function createScriptDrivenCinematicProduction(
         },
       })
     );
+    await applyEnvironmentPhotoPBR(zone.group, assetBaseUrl, canFetchAssets, 'rain-street');
     PhysicsAnimationBridge.registerEnvironmentObstacles(world.physics, zone.group, 'rain_arch');
     world.environmentAnim.weather.setWeather({ kind: 'rain', intensity: 0.92, wetness: 0.94, windMps: 1.25 });
 
-    // Streetlamps with warm sodium practical lights (placed clear of foreground tracking camera path + on opposite curb)
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/modular_fire_escape.glb',
+      blueprint: createObjectBlueprint({
+        id: 'night_fire_escape',
+        name: 'Fire Escape Stairs',
+        category: 'everyday',
+        subcategory: 'furniture',
+        dimensionsM: [1.6, 5.2, 2.2],
+        initialTransform: { position: [-6.65, 1.8, -1.2], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/water_manhole_cover.glb',
+      blueprint: createObjectBlueprint({
+        id: 'night_manhole',
+        name: 'Wet Road Manhole',
+        category: 'everyday',
+        subcategory: 'tool',
+        dimensionsM: [0.75, 0.04, 0.75],
+        initialTransform: { position: [-2.1, 0.005, 2.5], rotationEuler: [0, 0, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/utility_box_01.glb',
+      blueprint: createObjectBlueprint({
+        id: 'night_utility',
+        name: 'Curb Utility Cabinet',
+        category: 'everyday',
+        subcategory: 'container',
+        dimensionsM: [0.75, 1.15, 0.45],
+        initialTransform: { position: [-6.35, 0, -4.5], rotationEuler: [0, Math.PI * 0.5, 0], scale: [1, 1, 1] },
+      }),
+    });
+    await addPropOrFallback({
+      world,
+      assetBaseUrl,
+      glbRelPath: 'nature/tree_small_02.glb',
+      blueprint: createObjectBlueprint({
+        id: 'night_tree',
+        name: 'Rainy Street Tree',
+        category: 'natural',
+        subcategory: 'tree',
+        dimensionsM: [2.5, 4.6, 2.5],
+        initialTransform: { position: [4.2, 0, 1.5], rotationEuler: [0, 0.3, 0], scale: [1, 1, 1] },
+      }),
+    });
+
+    // Streetlamps + soft edge-feathered volumetric sodium rain-mist cones
+    const mistMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color('#FFB86C') },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          vNormalView = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vec3 N = normalize(vNormalView);
+          vec3 V = normalize(vViewPos);
+          float rim = pow(clamp(abs(dot(N, V)), 0.0, 1.0), 2.6);
+          float vert = smoothstep(0.06, 0.58, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+          float alpha = rim * vert * 0.13;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
     for (const [lx, lz] of [
       [-3.85, -8.5],
       [-3.85, 7.5],
@@ -1336,12 +2035,17 @@ export async function createScriptDrivenCinematicProduction(
           name: 'Night Street Lamp',
           category: 'everyday',
           subcategory: 'furniture',
-          dimensionsM: [0.6, 4.4, 0.6],
+          dimensionsM: [0.6, 3.9, 0.6],
           initialTransform: { position: [lx, 0, lz], rotationEuler: [0, lx > 0 ? Math.PI : 0, 0], scale: [1, 1, 1] },
         }),
       });
-      const lampLight = world.lighting.addPracticalLight('#FFB86C', 6.4, [lx * 0.9, 3.85, lz], 16);
+      const lampLight = world.lighting.addPracticalLight('#FFB86C', 6.4, [lx * 0.96, 3.65, lz], 16);
       world.environmentAnim.ambient.registerFlickerLight(lampLight, lz + 5);
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.65, 24, 1, true), mistMat);
+      cone.name = `lamp_mist_cone_${lx}_${lz}`;
+      cone.position.set(lx * 0.96, 1.85, lz);
+      world.scene.add(cone);
     }
 
     await addPropOrFallback({
@@ -1371,9 +2075,9 @@ export async function createScriptDrivenCinematicProduction(
       }),
     });
 
-    // Distant night traffic cars casting moving light streaks across the wet street
-    world.environmentAnim.ambient.addDistantTrafficCar(1.6, -20, 22, 6.2, 0.5);
-    world.environmentAnim.ambient.addDistantTrafficCar(-1.6, 22, -20, 5.8, 3.8);
+    // Distant night traffic cars (real CarConcept silhouettes casting light streaks across wet street)
+    world.environmentAnim.ambient.addDistantTrafficCar(1.6, -20, 22, 6.2, 0.5, carTrafficTemplate);
+    world.environmentAnim.ambient.addDistantTrafficCar(-1.6, 22, -20, 5.8, 3.8, carTrafficTemplate);
 
     const walkerBp = makeCharacterBlueprintFromSemantic('char_lead', 'Solitary Man', 1.79, '#222831', '#151920', 'sad');
     const walker = await createActorWithClips({
@@ -1384,11 +2088,11 @@ export async function createScriptDrivenCinematicProduction(
       clipMap,
       allowFallback,
     });
-    // Rain-dampened fabric sheen on outfit material (realistic matte damp wool, not glossy plastic)
+    // Matte damp wool coat finish (eliminates plastic vinyl sheen highlights on shoulder)
     for (const m of walker.meshes) {
       if (m.material instanceof THREE.MeshStandardMaterial && (m.name.toLowerCase().includes('top') || m.name.toLowerCase().includes('outfit'))) {
-        m.material.color.set('#262D38');
-        m.material.roughness = 0.65;
+        m.material.color.set('#252C36');
+        m.material.roughness = 0.78;
       }
     }
 

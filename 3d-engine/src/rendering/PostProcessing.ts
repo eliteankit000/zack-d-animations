@@ -142,10 +142,10 @@ export function createPostProcessingPipeline(
 
   let bloomPass: UnrealBloomPass | undefined;
   if (profile.enableBloom && style.renderingConfig.maxBloom > 0.005) {
-    // Anti-AI-Slop rule: strict threshold & capped low bloom strength
-    const bloomStrength = clamp(style.renderingConfig.maxBloom, 0, 0.28);
-    const bloomThreshold = 0.92;
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), bloomStrength, 0.36, bloomThreshold);
+    // Anti-AI-Slop rule: strict threshold (> 1.0 HDR highlights only) & capped low bloom strength so matte shirts/plaster/windows never glow
+    const bloomStrength = clamp(style.renderingConfig.maxBloom, 0, 0.16);
+    const bloomThreshold = 1.18;
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), bloomStrength, 0.26, bloomThreshold);
     composer.addPass(bloomPass);
   }
 

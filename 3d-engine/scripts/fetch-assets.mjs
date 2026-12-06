@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SHARED = path.join(ROOT, 'assets', 'shared');
-const DIRS = ['models', 'models/animations', 'anatomy', 'mechanical', 'nature', 'interior', 'thriller', 'hdri'];
+const DIRS = ['models', 'models/animations', 'anatomy', 'mechanical', 'nature', 'interior', 'thriller', 'hdri', 'textures'];
 for (const d of DIRS) fs.mkdirSync(path.join(SHARED, d), { recursive: true });
 
 await MeshoptDecoder.ready;
@@ -175,6 +175,15 @@ const DIRECT_GLBS = [
   { id: 'mech-steampunk-camera', dir: 'mechanical', file: 'steampunk_camera.glb', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/steampunk_camera.glb', license: 'MIT / Three.js Examples', category: 'object-model', tags: ['mechanical', 'camera', 'brass', 'product'] },
   { id: 'mech-watch', dir: 'mechanical', file: 'ChronographWatch.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ChronographWatch/glTF-Binary/ChronographWatch.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['watch', 'mechanical', 'metal', 'product'] },
 
+  // Vehicles & Micro-Detail Tableware / Street Props (Khronos Sample Assets CC0 / Apache-2.0)
+  { id: 'veh-car-concept', dir: 'mechanical', file: 'CarConcept.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['car', 'vehicle', 'sedan', 'automotive'] },
+  { id: 'food-dish-olives', dir: 'interior', file: 'IridescentDishWithOlives.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/IridescentDishWithOlives/glTF-Binary/IridescentDishWithOlives.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['food', 'plate', 'olives', 'restaurant'] },
+  { id: 'food-fish-dish', dir: 'interior', file: 'BarramundiFish.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BarramundiFish/glTF-Binary/BarramundiFish.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['food', 'fish', 'entree', 'restaurant'] },
+  { id: 'prop-teacup-porcelain', dir: 'interior', file: 'DiffuseTransmissionTeacup.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DiffuseTransmissionTeacup/glTF-Binary/DiffuseTransmissionTeacup.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['cup', 'tea', 'porcelain', 'restaurant'] },
+  { id: 'prop-vase-flowers', dir: 'interior', file: 'GlassVaseFlowers.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlassVaseFlowers/glTF-Binary/GlassVaseFlowers.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['flowers', 'vase', 'decor', 'restaurant'] },
+  { id: 'prop-candle-hurricane', dir: 'interior', file: 'GlassHurricaneCandleHolder.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlassHurricaneCandleHolder/glTF-Binary/GlassHurricaneCandleHolder.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['candle', 'glass', 'restaurant'] },
+  { id: 'prop-traffic-cone', dir: 'nature', file: 'TrafficCone.glb', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/TrafficCone/glTF-Binary/TrafficCone.glb', license: 'CC0 / Khronos Sample Assets', category: 'object-model', tags: ['street', 'traffic', 'urban'] },
+
   // Interior / Everyday Props
   { id: 'prop-coffee-mug', dir: 'interior', file: 'coffeeMug.glb', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/coffeeMug.glb', license: 'MIT / Three.js Examples', category: 'object-model', tags: ['mug', 'cup', 'ceramic', 'container'] },
   { id: 'prop-sheen-chair', dir: 'interior', file: 'SheenChair.glb', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/SheenChair.glb', license: 'MIT / Three.js Examples', category: 'object-model', tags: ['chair', 'furniture', 'interior'] },
@@ -187,7 +196,6 @@ const POLYHAVEN_MODELS = [
   { id: 'ph-bookshelf', phId: 'wooden_bookshelf_worn', dir: 'interior', file: 'wooden_bookshelf_worn.glb', tags: ['bookshelf', 'shelf', 'wood', 'interior'] },
   { id: 'ph-potted-plant', phId: 'potted_plant_01', dir: 'interior', file: 'potted_plant_01.glb', tags: ['plant', 'pot', 'interior', 'botanical'] },
   { id: 'ph-books', phId: 'book_encyclopedia_set_01', dir: 'interior', file: 'book_encyclopedia_set_01.glb', tags: ['books', 'interior', 'props'] },
-  { id: 'ph-pine-tree', phId: 'pine_tree_01', dir: 'nature', file: 'pine_tree_01.glb', tags: ['tree', 'pine', 'forest', 'nature'] },
   { id: 'ph-fern', phId: 'fern_02', dir: 'nature', file: 'fern_02.glb', tags: ['fern', 'foliage', 'forest', 'nature'] },
   { id: 'ph-rock', phId: 'coast_rocks_02', dir: 'nature', file: 'coast_rocks_02.glb', tags: ['rock', 'boulder', 'stone', 'nature'] },
   { id: 'ph-wrench', phId: 'adjustable_wrench', dir: 'mechanical', file: 'adjustable_wrench.glb', tags: ['wrench', 'tool', 'metal', 'mechanical'] },
@@ -203,15 +211,46 @@ const POLYHAVEN_MODELS = [
   { id: 'prop-hanging-lamp', phId: 'hanging_industrial_lamp', dir: 'thriller', file: 'hanging_industrial_lamp.glb', tags: ['lamp', 'lighting', 'interior'] },
   { id: 'prop-picture-frame-01', phId: 'standing_picture_frame_01', dir: 'thriller', file: 'standing_picture_frame_01.glb', tags: ['frame', 'decor', 'interior'] },
   { id: 'prop-vintage-cabinet', phId: 'vintage_cabinet_01', dir: 'thriller', file: 'vintage_cabinet_01.glb', tags: ['cabinet', 'furniture', 'interior'] },
-  // Restaurant & Street Props (CC0 Poly Haven)
+  // Restaurant, Food, Home & European Street Assets (CC0 Poly Haven)
   { id: 'prop-dining-table', phId: 'dining_table', dir: 'interior', file: 'dining_table.glb', tags: ['table', 'restaurant', 'dining', 'furniture'] },
   { id: 'prop-dining-chair', phId: 'dining_chair_02', dir: 'interior', file: 'dining_chair_02.glb', tags: ['chair', 'restaurant', 'dining', 'furniture'] },
+  { id: 'prop-wooden-chair', phId: 'WoodenChair_01', dir: 'interior', file: 'WoodenChair_01.glb', tags: ['chair', 'restaurant', 'wood'] },
+  { id: 'prop-bar-stool', phId: 'bar_chair_round_01', dir: 'interior', file: 'bar_chair_round_01.glb', tags: ['stool', 'bar', 'restaurant'] },
+  { id: 'prop-chandelier', phId: 'Chandelier_01', dir: 'interior', file: 'Chandelier_01.glb', tags: ['chandelier', 'restaurant', 'lighting'] },
+  { id: 'prop-wall-sconce', phId: 'industrial_wall_sconce', dir: 'interior', file: 'industrial_wall_sconce.glb', tags: ['sconce', 'wall', 'lighting'] },
+  { id: 'prop-candleholders', phId: 'brass_candleholders', dir: 'interior', file: 'brass_candleholders.glb', tags: ['candle', 'brass', 'restaurant'] },
+  { id: 'prop-chalkboard', phId: 'standing_chalkboard_01', dir: 'interior', file: 'standing_chalkboard_01.glb', tags: ['menu', 'chalkboard', 'restaurant'] },
+  { id: 'prop-hanging-frame', phId: 'hanging_picture_frame_01', dir: 'interior', file: 'hanging_picture_frame_01.glb', tags: ['frame', 'painting', 'interior'] },
+  { id: 'prop-sofa-02', phId: 'sofa_02', dir: 'interior', file: 'sofa_02.glb', tags: ['sofa', 'home', 'interior'] },
+  { id: 'prop-pachira-plant', phId: 'pachira_aquatica_01', dir: 'interior', file: 'pachira_aquatica_01.glb', tags: ['plant', 'interior'] },
+  { id: 'prop-mantel-clock', phId: 'mantel_clock_01', dir: 'interior', file: 'mantel_clock_01.glb', tags: ['clock', 'home', 'interior'] },
+  { id: 'food-croissant', phId: 'croissant', dir: 'interior', file: 'croissant.glb', tags: ['food', 'bread', 'restaurant'] },
+  { id: 'food-carrot-cake', phId: 'carrot_cake', dir: 'interior', file: 'carrot_cake.glb', tags: ['food', 'cake', 'restaurant'] },
+  { id: 'prop-brass-goblets', phId: 'brass_goblets', dir: 'interior', file: 'brass_goblets.glb', tags: ['glass', 'goblet', 'restaurant'] },
   { id: 'prop-wine-bottles', phId: 'wine_bottles_01', dir: 'interior', file: 'wine_bottles_01.glb', tags: ['wine', 'bottle', 'restaurant', 'prop'] },
   { id: 'prop-ceiling-lamp', phId: 'modern_ceiling_lamp_01', dir: 'interior', file: 'modern_ceiling_lamp_01.glb', tags: ['lamp', 'restaurant', 'lighting'] },
   { id: 'prop-street-lamp', phId: 'street_lamp_01', dir: 'nature', file: 'street_lamp_01.glb', tags: ['streetlamp', 'street', 'night', 'lighting'] },
+  { id: 'prop-street-lamp-02', phId: 'street_lamp_02', dir: 'nature', file: 'street_lamp_02.glb', tags: ['streetlamp', 'street', 'urban'] },
+  { id: 'prop-apt-facade', phId: 'modular_urban_apartments_facade', dir: 'nature', file: 'modular_urban_apartments_facade.glb', tags: ['building', 'facade', 'street', 'city'] },
+  { id: 'prop-fire-escape', phId: 'modular_fire_escape', dir: 'nature', file: 'modular_fire_escape.glb', tags: ['fireescape', 'building', 'street'] },
+  { id: 'prop-road-barrier', phId: 'concrete_road_barrier_02', dir: 'nature', file: 'concrete_road_barrier_02.glb', tags: ['barrier', 'street', 'urban'] },
+  { id: 'prop-manhole', phId: 'water_manhole_cover', dir: 'nature', file: 'water_manhole_cover.glb', tags: ['manhole', 'road', 'street'] },
+  { id: 'prop-utility-box', phId: 'utility_box_01', dir: 'nature', file: 'utility_box_01.glb', tags: ['utility', 'street', 'urban'] },
+  { id: 'prop-tree-small', phId: 'tree_small_02', dir: 'nature', file: 'tree_small_02.glb', tags: ['tree', 'street', 'nature'] },
   { id: 'prop-fire-hydrant', phId: 'fire_hydrant', dir: 'nature', file: 'fire_hydrant.glb', tags: ['hydrant', 'street', 'urban'] },
   { id: 'prop-trash-can', phId: 'metal_trash_can', dir: 'nature', file: 'metal_trash_can.glb', tags: ['trash', 'street', 'urban'] },
   { id: 'prop-street-bench', phId: 'painted_wooden_bench', dir: 'nature', file: 'painted_wooden_bench.glb', tags: ['bench', 'street', 'furniture'] },
+];
+
+const POLYHAVEN_TEXTURES = [
+  'asphalt_02',
+  'brick_pavement_02',
+  'red_brick_plaster_patch_02',
+  'brick_wall_005',
+  'wooden_floor_02',
+  'white_plaster_rough_01',
+  'denim_fabric',
+  'brown_leather',
 ];
 
 const RPM_ANIMATIONS = [
@@ -310,5 +349,55 @@ for (const ph of POLYHAVEN_MODELS) {
 }
 
 const manifestPath = path.join(SHARED, 'asset-manifest.json');
+
+for (const texId of POLYHAVEN_TEXTURES) {
+  const texDir = path.join(SHARED, 'textures', texId);
+  fs.mkdirSync(texDir, { recursive: true });
+  const diffOut = path.join(texDir, 'diff.jpg');
+  const norOut = path.join(texDir, 'nor.jpg');
+  const roughOut = path.join(texDir, 'rough.jpg');
+  if (fs.existsSync(diffOut) && fs.existsSync(norOut) && fs.existsSync(roughOut)) {
+    manifest.assets.push({
+      id: `tex-${texId}`,
+      dir: `textures/${texId}`,
+      file: 'diff.jpg',
+      relativePath: `textures/${texId}/diff.jpg`,
+      license: 'CC0 (Poly Haven)',
+      category: 'texture',
+      tags: ['pbr', 'texture', texId],
+      ...auditGlb(diffOut),
+    });
+    continue;
+  }
+  console.log(`Downloading PolyHaven 1K PBR texture set -> textures/${texId}`);
+  try {
+    const metaRes = await fetch(`https://api.polyhaven.com/files/${texId}`, {
+      headers: { 'User-Agent': 'zackd-asset-pipeline/3.1' },
+      signal: AbortSignal.timeout(25000),
+    });
+    const meta = await metaRes.json();
+    const diffUrl = meta.Diffuse?.['1k']?.jpg?.url || meta.Albedo?.['1k']?.jpg?.url;
+    const norUrl = meta.nor_gl?.['1k']?.jpg?.url;
+    const roughUrl = meta.Rough?.['1k']?.jpg?.url || meta.arm?.['1k']?.jpg?.url;
+    if (diffUrl) await downloadFile(diffUrl, diffOut);
+    if (norUrl) await downloadFile(norUrl, norOut);
+    if (roughUrl) await downloadFile(roughUrl, roughOut);
+    if (fs.existsSync(diffOut)) {
+      manifest.assets.push({
+        id: `tex-${texId}`,
+        dir: `textures/${texId}`,
+        file: 'diff.jpg',
+        relativePath: `textures/${texId}/diff.jpg`,
+        license: 'CC0 (Poly Haven)',
+        category: 'texture',
+        tags: ['pbr', 'texture', texId],
+        ...auditGlb(diffOut),
+      });
+    }
+  } catch (err) {
+    console.warn(`Skipped texture ${texId}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 console.log(`Wrote ${manifest.assets.length} verified assets -> ${manifestPath}`);

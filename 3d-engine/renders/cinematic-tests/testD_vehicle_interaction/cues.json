@@ -1,0 +1,74 @@
+[
+  {
+    "t": 0.119,
+    "type": "footsteps",
+    "dur": 0.55314,
+    "gain": 0.4
+  },
+  {
+    "t": 1.146,
+    "type": "car-door-open",
+    "dur": 0.6223,
+    "gain": 0.55
+  },
+  {
+    "t": 2.094,
+    "type": "cloth-rustle",
+    "dur": 0.8297799999999999,
+    "gain": 0.35
+  },
+  {
+    "t": 2.687,
+    "type": "car-door-close",
+    "dur": 0.8297799999999999,
+    "gain": 0.65
+  },
+  {
+    "t": 3.062,
+    "type": "car-engine-start",
+    "dur": 0.55314,
+    "gain": 0.65
+  },
+  {
+    "t": 3.783,
+    "type": "tire-roll",
+    "dur": 0.8988700000000003,
+    "gain": 0.5
+  },
+  {
+    "t": 4.422,
+    "type": "footsteps",
+    "dur": 0.5254199999999996,
+    "gain": 0.4
+  },
+  {
+    "t": 5.397,
+    "type": "car-door-open",
+    "dur": 0.5910800000000002,
+    "gain": 0.55
+  },
+  {
+    "t": 6.298,
+    "type": "cloth-rustle",
+    "dur": 0.7880599999999999,
+    "gain": 0.35
+  },
+  {
+    "t": 6.861,
+    "type": "car-door-close",
+    "dur": 0.7880599999999999,
+    "gain": 0.65
+  },
+  {
+    "t": 7.217,
+    "type": "car-engine-start",
+    "dur": 0.5254200000000002,
+    "gain": 0.65
+  },
+  {
+    "t": 7.902,
+    "type": "tire-roll",
+    "dur": 0.8537199999999998,
+    "gain": 0.5
+  }
+]

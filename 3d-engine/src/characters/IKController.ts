@@ -61,7 +61,26 @@ export class IKController {
       char.rig.orientHand(chain, options.handOrient.forward, options.handOrient.side);
     }
     if (options?.grip) {
-      char.rig.curlFingers(side, GRIP_CURL[options.grip]);
+      const amount = GRIP_CURL[options.grip];
+      char.rig.curlFingers(side, amount);
+      const prefix = side === 'L' ? 'LeftHand' : 'RightHand';
+      const bones = char.rig.skeleton.bonesByName;
+      if (bones) {
+        // Anatomical thumb opposition & intermediate/distal phalanx flexion for close-up hand realism
+        const isPinch = options.grip === 'fork-pinch' || options.grip === 'cup-wrap';
+        const thumb2 = bones.get(`${prefix}Thumb2`);
+        const thumb3 = bones.get(`${prefix}Thumb3`);
+        if (thumb2) thumb2.rotation.z += side === 'R' ? 0.35 * amount : -0.35 * amount;
+        if (thumb3) thumb3.rotation.z += side === 'R' ? 0.28 * amount : -0.28 * amount;
+
+        for (const digit of ['Index', 'Middle', 'Ring', 'Pinky']) {
+          const b2 = bones.get(`${prefix}${digit}2`);
+          const b3 = bones.get(`${prefix}${digit}3`);
+          const digitCurl = isPinch && (digit === 'Ring' || digit === 'Pinky') ? amount * 1.15 : amount * 0.85;
+          if (b2) b2.rotation.z += (side === 'R' ? -1 : 1) * 0.65 * digitCurl;
+          if (b3) b3.rotation.z += (side === 'R' ? -1 : 1) * 0.45 * digitCurl;
+        }
+      }
     }
   }
 

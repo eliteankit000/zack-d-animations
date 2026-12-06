@@ -54,45 +54,60 @@ export class AmbientMotionController {
     }
   }
 
-  public addDistantTrafficCar(laneX: number, startZ: number, endZ: number, speedMps: number, phaseOffsetSec = 0): void {
+  public addDistantTrafficCar(
+    laneX: number,
+    startZ: number,
+    endZ: number,
+    speedMps: number,
+    phaseOffsetSec = 0,
+    carTemplate?: THREE.Object3D
+  ): void {
     const car = new THREE.Group();
     car.name = `distant_traffic_${this.trafficCars.length}`;
-    const bodyMat = new THREE.MeshStandardMaterial({ color: '#1F2530', roughness: 0.42, metalness: 0.35 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: '#101620', roughness: 0.15, metalness: 0.25 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: '#111316', roughness: 0.85 });
+    const forwardDir = endZ > startZ ? 1 : -1;
 
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 4.15), bodyMat);
-    chassis.position.y = 0.56;
-    chassis.castShadow = true;
-    car.add(chassis);
+    if (carTemplate) {
+      const clone = carTemplate.clone(true);
+      clone.scale.set(0.68, 0.96, 0.8);
+      if (forwardDir < 0) clone.rotation.y = Math.PI;
+      car.add(clone);
+    } else {
+      const bodyMat = new THREE.MeshStandardMaterial({ color: '#1F2530', roughness: 0.42, metalness: 0.35 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: '#101620', roughness: 0.15, metalness: 0.25 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: '#111316', roughness: 0.85 });
 
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.48, 2.05), bodyMat);
-    cabin.position.set(0, 1.05, -0.15 * Math.sign(endZ - startZ));
-    cabin.castShadow = true;
-    car.add(cabin);
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 4.15), bodyMat);
+      chassis.position.y = 0.56;
+      chassis.castShadow = true;
+      car.add(chassis);
 
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.38, 2.12), glassMat);
-    glass.position.copy(cabin.position);
-    car.add(glass);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.48, 2.05), bodyMat);
+      cabin.position.set(0, 1.05, -0.15 * forwardDir);
+      cabin.castShadow = true;
+      car.add(cabin);
 
-    for (const sx of [-0.82, 0.82]) {
-      for (const sz of [-1.32, 1.32]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16), tireMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(sx, 0.32, sz);
-        car.add(wheel);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.38, 2.12), glassMat);
+      glass.position.copy(cabin.position);
+      car.add(glass);
+
+      for (const sx of [-0.82, 0.82]) {
+        for (const sz of [-1.32, 1.32]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16), tireMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(sx, 0.32, sz);
+          car.add(wheel);
+        }
       }
     }
 
     const headMat = new THREE.MeshStandardMaterial({ color: '#222222', emissive: '#FFF2CC', emissiveIntensity: 1.6, roughness: 0.2 });
     const tailMat = new THREE.MeshStandardMaterial({ color: '#221111', emissive: '#FF2A2A', emissiveIntensity: 1.4, roughness: 0.25 });
-    const forwardDir = endZ > startZ ? 1 : -1;
-    for (const sx of [-0.62, 0.62]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.08), headMat);
-      hl.position.set(sx, 0.58, forwardDir * 2.09);
+    for (const sx of [-0.55, 0.55]) {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.06), headMat);
+      hl.position.set(sx, 0.55, forwardDir * 1.9);
       car.add(hl);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.08), tailMat);
-      tl.position.set(sx, 0.62, -forwardDir * 2.09);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.06), tailMat);
+      tl.position.set(sx, 0.58, -forwardDir * 1.65);
       car.add(tl);
     }
     this.group.add(car);

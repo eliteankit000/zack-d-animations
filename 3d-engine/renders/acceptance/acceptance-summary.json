@@ -3,17 +3,17 @@
     {
       "test": "Test 1: Character Consistency & Animation",
       "passed": true,
-      "detail": "1920x1080, chars=1, luma=145/141/136/123/117"
+      "detail": "1920x1080, chars=1, luma=152/151/152/142/144"
     },
     {
       "test": "Test 2: Mechanical Precision Engine",
       "passed": true,
-      "detail": "1920x1080, objects=3, luma=58/55/46/48"
+      "detail": "1920x1080, objects=3, luma=82/85/65/64"
     },
     {
       "test": "Test 3: Outdoor Nature & Wildlife",
       "passed": true,
-      "detail": "zones=1, luma=76/89/71/56"
+      "detail": "zones=1, luma=93/101/75/72"
     },
     {
       "test": "Test 4: Scientific Molecular & Physics",
@@ -28,17 +28,17 @@
     {
       "test": "Test 7: Order-Independent Determinism",
       "passed": true,
-      "detail": "sha256=f80cadca20b7b945... match=true"
+      "detail": "sha256=65344ee669448c60... match=true"
     },
     {
       "test": "Test 8: 4K ULTRA Production (3840x2160)",
       "passed": true,
-      "detail": "ffprobe=3840x2160@30/1, elapsed=85.6s, clamp=none"
+      "detail": "ffprobe=3840x2160@30/1, elapsed=105.5s, clamp=none"
     },
     {
       "test": "Test 9: QA Defect Detection & Auto-Repair",
       "passed": true,
-      "detail": "detectedBad=4 (black-frame), repairedPass=true"
+      "detail": "detectedBad=6 (black-frame), repairedPass=true"
     },
     {
       "test": "Test 10: Cross-Category Generalization (3 styles)",
@@ -48,7 +48,7 @@
     {
       "test": "Test 11: Strict GLB Gate & 8K (7680x4320) Tiled Seam Audit",
       "passed": true,
-      "detail": "glbPassed=true, meshes=43, grid=4x4, seamMax=1.10 luma"
+      "detail": "glbPassed=true, meshes=48, grid=4x4, seamMax=1.75 luma"
     }
   ],
   "browserErrors": []

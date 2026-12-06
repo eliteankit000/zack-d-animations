@@ -1,0 +1,44 @@
+[
+  {
+    "t": 0,
+    "type": "street-ambience",
+    "dur": 0.8959999999999999,
+    "gain": 0.25
+  },
+  {
+    "t": 0.128,
+    "type": "footsteps-fast",
+    "dur": 0.8959999999999999,
+    "gain": 0.45
+  },
+  {
+    "t": 1.664,
+    "type": "footsteps-fast",
+    "dur": 1.344,
+    "gain": 0.55
+  },
+  {
+    "t": 3.416,
+    "type": "footsteps-fast",
+    "dur": 1.0079999999999996,
+    "gain": 0.6
+  },
+  {
+    "t": 5.08,
+    "type": "scuffle-grab",
+    "dur": 1.2320000000000004,
+    "gain": 0.65
+  },
+  {
+    "t": 5.256,
+    "type": "cloth-rustle",
+    "dur": 1.2320000000000004,
+    "gain": 0.45
+  },
+  {
+    "t": 7.04,
+    "type": "cloth-rustle",
+    "dur": 1.1199999999999997,
+    "gain": 0.32
+  }
+]

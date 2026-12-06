@@ -1,0 +1,22 @@
+{
+  "summary": [
+    {
+      "id": "testE_rainy_night_street",
+      "mp4Path": "C:\\Users\\LAPTOP WORLD\\Downloads\\3D VIDEOS\\zack-d-animations\\3d-engine\\renders\\cinematic-tests\\testE_rainy_night_street\\testE_rainy_night_street.mp4",
+      "sheetPath": "C:\\Users\\LAPTOP WORLD\\Downloads\\3D VIDEOS\\zack-d-animations\\3d-engine\\renders\\cinematic-tests\\testE_rainy_night_street\\testE_rainy_night_street_sheet.jpg",
+      "elapsedSec": 246.3,
+      "continuityPassed": true,
+      "assetAuditPassed": true,
+      "primitivePlaceholders": 0,
+      "visualPassed": true,
+      "visualDefects": 0,
+      "ffprobe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "30/1",
+        "nb_frames": "240"
+      }
+    }
+  ],
+  "browserErrors": []
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "t": 0,
+    "type": "restaurant-ambience",
+    "dur": 0.784,
+    "gain": 0.25
+  },
+  {
+    "t": 1.376,
+    "type": "chair-creak",
+    "dur": 0.8959999999999998,
+    "gain": 0.22
+  },
+  {
+    "t": 2.848,
+    "type": "cutlery-clink",
+    "dur": 0.8960000000000001,
+    "gain": 0.45
+  },
+  {
+    "t": 4.192,
+    "type": "cloth-rustle",
+    "dur": 0.8959999999999998,
+    "gain": 0.2
+  },
+  {
+    "t": 5.488,
+    "type": "chew-soft",
+    "dur": 1.2319999999999998,
+    "gain": 0.32
+  },
+  {
+    "t": 7.616,
+    "type": "cutlery-clink",
+    "dur": 0.8960000000000001,
+    "gain": 0.28
+  }
+]

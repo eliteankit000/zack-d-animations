@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { CharacterIdentityBlueprint } from './CharacterIdentity.js';
 import { CharacterRig, CharacterSkeleton, LimbIKChain } from './CharacterRig.js';
+import { enhanceCharacterMicroDetail } from './CharacterMicroDetail.js';
 import { FacialAnimationEngine, FacialExpressionState, FacialRigTargets } from './FacialAnimation.js';
 import { PBRMaterialEngine } from '../materials/PBRMaterialEngine.js';
 import { hashString } from '../core/DeterministicRuntime.js';
@@ -336,6 +337,7 @@ export class CharacterDesigner {
     };
 
     const rig = new CharacterRig(skeleton, options.isTposeGlb ?? false);
+    enhanceCharacterMicroDetail(meshes, bonesByName, this.matEngine);
     const facialTargets: FacialRigTargets = {
       headBone: head,
       jawBone: findBone(['jaw', 'chin']),

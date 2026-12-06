@@ -30,11 +30,14 @@ export class WeatherController {
   public installIntoScene(scene: THREE.Scene, boundsXZ: [number, number] = [14, 16]): void {
     scene.add(this.splashGroup);
     if (this.state.kind === 'rain' && this.splashRings.length === 0) {
-      const geo = new THREE.RingGeometry(0.015, 0.042, 14);
+      const geo = new THREE.RingGeometry(0.018, 0.052, 16);
       geo.rotateX(-Math.PI / 2);
-      for (let i = 0; i < 42; i++) {
-        const mat = new THREE.MeshBasicMaterial({
-          color: '#BFD8F2',
+      for (let i = 0; i < 64; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: '#A8C4E0',
+          emissive: '#7FA8D2',
+          emissiveIntensity: 0.42,
+          roughness: 0.2,
           transparent: true,
           opacity: 0.35,
           depthWrite: false,
@@ -42,7 +45,7 @@ export class WeatherController {
         const mesh = new THREE.Mesh(geo, mat);
         const x = (hashFloat(i * 5 + 1, 881) - 0.5) * boundsXZ[0];
         const z = (hashFloat(i * 5 + 2, 882) - 0.5) * boundsXZ[1];
-        const period = 0.45 + hashFloat(i * 5 + 3, 883) * 0.45;
+        const period = 0.42 + hashFloat(i * 5 + 3, 883) * 0.45;
         const phase = hashFloat(i * 5 + 4, 884);
         mesh.position.set(x, 0.012, z);
         this.splashGroup.add(mesh);
@@ -84,10 +87,14 @@ export class WeatherController {
       r.mesh.visible = this.state.kind === 'rain' && this.state.intensity > 0.05;
       if (!r.mesh.visible) continue;
       const u = ((timeSec / r.period + r.phase) % 1 + 1) % 1;
-      const s = 0.35 + u * 2.1;
+      const s = 0.35 + u * 2.2;
       r.mesh.scale.set(s, 1, s);
-      r.mesh.position.set(cx + r.x, 0.014, cz + r.z);
-      (r.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - u) * 0.38 * this.state.intensity;
+      const wx = cx + r.x;
+      const wz = cz + r.z;
+      // Raise splash height slightly when landing on raised urban sidewalk (|x| > 3.6m)
+      const wy = Math.abs(wx) > 3.55 ? 0.106 : 0.012;
+      r.mesh.position.set(wx, wy, wz);
+      (r.mesh.material as THREE.MeshStandardMaterial).opacity = (1 - u) * 0.42 * this.state.intensity;
     }
   }
 }

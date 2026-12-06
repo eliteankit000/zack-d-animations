@@ -87,12 +87,33 @@ export class CharacterInteractionController {
 
     if (attached) {
       const wristPos = char.rig.getSocketWorldPosition('handR', new THREE.Vector3());
-      const fingerBone = char.rig.skeleton.armR?.end.children.find((c) => /middle|index/i.test(c.name));
+      const endHand = char.rig.skeleton.armR?.end;
+      const pickJoint = (part: string): THREE.Bone | undefined => {
+        let b3: THREE.Bone | undefined;
+        let b2: THREE.Bone | undefined;
+        let b1: THREE.Bone | undefined;
+        endHand?.traverse((o) => {
+          if (!(o instanceof THREE.Bone)) return;
+          const n = o.name.toLowerCase();
+          if (!n.includes(part)) return;
+          if (n.includes('3')) b3 = o;
+          else if (n.includes('2')) b2 = o;
+          else if (n.includes('1')) b1 = o;
+        });
+        return b3 ?? b2 ?? b1;
+      };
+      const indexBone = pickJoint('index');
+      const thumbBone = pickJoint('thumb');
       const fingerPos = wristPos.clone();
-      if (fingerBone) {
-        fingerBone.updateWorldMatrix(true, false);
-        const childPos = fingerBone.getWorldPosition(new THREE.Vector3());
-        fingerPos.lerp(childPos, 0.65);
+      if (thumbBone && indexBone) {
+        thumbBone.updateWorldMatrix(true, false);
+        indexBone.updateWorldMatrix(true, false);
+        const tPos = thumbBone.getWorldPosition(new THREE.Vector3());
+        const iPos = indexBone.getWorldPosition(new THREE.Vector3());
+        fingerPos.copy(tPos).lerp(iPos, 0.45);
+      } else if (indexBone) {
+        indexBone.updateWorldMatrix(true, false);
+        fingerPos.lerp(indexBone.getWorldPosition(new THREE.Vector3()), 0.72);
       } else {
         fingerPos.addScaledVector(fwd, 0.055).add(new THREE.Vector3(0, -0.025, 0));
       }

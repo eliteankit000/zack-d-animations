@@ -164,13 +164,14 @@ export class TextureEngine {
           aoVal = clamp(0.95 + trowel * 0.04, 0.88, 1.0);
           mixC = clamp(0.18 + trowel * 0.14 + fine * 0.06, 0.05, 0.38);
         } else if (opts.kind === 'stone') {
-          const coarse = fbm2D(u * 6, v * 6, 4, 2.1, 0.55, seed);
-          const crack = Math.max(0, 1 - Math.abs(fbm2D(u * 10, v * 10, 3, 2.2, 0.5, seed + 89)) * 7.5) * wear;
-          const grit = hashFloat(idx, seed) * 0.08;
-          hVal = clamp(0.55 + coarse * 0.3 - crack * 0.45 + grit, 0, 1);
-          rVal = clamp(0.72 + coarse * 0.18 + crack * 0.2, 0.4, 0.98);
-          aoVal = clamp(0.95 - crack * 0.55 + coarse * 0.1, 0.35, 1.0);
-          mixC = clamp(0.45 + coarse * 0.45 + crack * 0.3, 0, 1);
+          // Architectural urban masonry/concrete aggregate (replaces artificial marble contour rings)
+          const macro = fbm2D(u * 4, v * 4, 3, 2.0, 0.5, seed);
+          const grain = fbm2D(u * 32, v * 32, 2, 2.1, 0.5, seed + 47) * 0.25;
+          const pit = hashFloat(idx, seed) < 0.03 ? -0.18 * wear : (hashFloat(idx + 7, seed) - 0.5) * 0.08;
+          hVal = clamp(0.52 + macro * 0.14 + grain * 0.18 + pit, 0, 1);
+          rVal = clamp(0.84 + macro * 0.08 - grain * 0.08, 0.62, 0.98);
+          aoVal = clamp(0.92 + macro * 0.06 + pit * 0.4, 0.58, 1.0);
+          mixC = clamp(0.32 + macro * 0.28 + grain * 0.22, 0, 1);
         } else if (opts.kind === 'fabric-weave') {
           const threadA = fbm2D(u * 72, v * 12, 2, 2.0, 0.5, seed + 11);
           const threadB = fbm2D(u * 12, v * 72, 2, 2.0, 0.5, seed + 29);

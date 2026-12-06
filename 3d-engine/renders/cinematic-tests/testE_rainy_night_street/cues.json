@@ -1,0 +1,26 @@
+[
+  {
+    "t": 0,
+    "type": "rain-ambience",
+    "dur": 1.3439999999999999,
+    "gain": 0.3
+  },
+  {
+    "t": 2.128,
+    "type": "footsteps-wet",
+    "dur": 1.456,
+    "gain": 0.45
+  },
+  {
+    "t": 4.576,
+    "type": "cloth-rustle",
+    "dur": 1.3439999999999999,
+    "gain": 0.22
+  },
+  {
+    "t": 6.128,
+    "type": "footsteps-wet",
+    "dur": 1.456,
+    "gain": 0.42
+  }
+]

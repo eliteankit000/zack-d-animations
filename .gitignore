@@ -39,6 +39,9 @@ projects/*/assets/
 3d-engine/renders/acceptance/**/*.png
 3d-engine/renders/acceptance/*.png
 3d-engine/renders/acceptance/learning_test9.json
+3d-engine/renders/cinematic-tests/**/keyframes/
+3d-engine/renders/cinematic-tests-v2-baseline/**/keyframes/
+3d-engine/renders/remotion-*.png
 renders/*.mp4
 
 # Keep QA summary reports & curated demo cover/copy assets
